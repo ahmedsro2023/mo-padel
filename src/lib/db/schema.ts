@@ -1,0 +1,171 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean, index, integer, jsonb, numeric, pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid,
+} from "drizzle-orm/pg-core";
+
+const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+
+export const sideEnum = pgEnum("play_side", ["right", "left", "both"]);
+export const tournamentStatus = pgEnum("tournament_status", ["draft", "pending_review", "open", "running", "closed"]);
+export const formatEnum = pgEnum("tournament_format", ["league", "knockout", "groups_knockout"]);
+export const matchFormatEnum = pgEnum("match_format", ["oneSet", "bo3"]);
+export const approvalMode = pgEnum("approval_mode", ["manual", "auto"]);
+export const entryStatus = pgEnum("entry_status", ["pending", "approved", "rejected", "withdrawn"]);
+export const registrationType = pgEnum("registration_type", ["single", "team"]);
+export const teamStatus = pgEnum("team_status", ["in", "waitlist"]);
+export const resultType = pgEnum("result_type", ["played", "walkover", "retired"]);
+export const inviteKind = pgEnum("invite_kind", ["partner", "coorg", "scorer"]);
+export const orgRole = pgEnum("org_role", ["full", "scorer"]);
+
+export const players = pgTable("players", {
+  id: id(),
+  /** E.164, e.g. +201001234567 */
+  phone: text("phone").notNull().unique(),
+  name: text("name").notNull(),
+  rating: numeric("rating", { precision: 2, scale: 1, mode: "number" }).notNull(),
+  side: sideEnum("side").notNull().default("both"),
+  photoUrl: text("photo_url"),
+  /** null = shadow account created by a partner, not yet logged in */
+  claimedAt: timestamp("claimed_at", { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+export const organizers = pgTable("organizers", {
+  playerId: uuid("player_id").primaryKey().references(() => players.id),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+export const tournaments = pgTable("tournaments", {
+  id: id(),
+  slug: text("slug").notNull().unique(),
+  shortCode: text("short_code").notNull().unique(),
+  name: text("name").notNull(),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  venue: text("venue").notNull(),
+  levelMin: numeric("level_min", { precision: 2, scale: 1, mode: "number" }).notNull(),
+  levelMax: numeric("level_max", { precision: 2, scale: 1, mode: "number" }).notNull(),
+  teamCap: numeric("team_cap", { precision: 3, scale: 1, mode: "number" }),
+  capacity: smallint("capacity").notNull(),
+  format: formatEnum("format").notNull(),
+  matchFormat: matchFormatEnum("match_format").notNull().default("oneSet"),
+  approvalMode: approvalMode("approval_mode").notNull().default("auto"),
+  applicationsCloseAt: timestamp("applications_close_at", { withTimezone: true }),
+  featured: boolean("featured").notNull().default(false),
+  prize: text("prize"),
+  coverUrl: text("cover_url"),
+  status: tournamentStatus("status").notNull().default("draft"),
+  createdAt: createdAt(),
+}, t => [index("tournaments_status_starts_idx").on(t.status, t.startsAt)]);
+
+/** Old slugs keep redirecting forever so shared WhatsApp links never break. */
+export const slugHistory = pgTable("slug_history", {
+  oldSlug: text("old_slug").primaryKey(),
+  tournamentId: uuid("tournament_id").notNull().references(() => tournaments.id),
+  changedAt: createdAt(),
+});
+
+export const tournamentOrganizers = pgTable("tournament_organizers", {
+  tournamentId: uuid("tournament_id").notNull().references(() => tournaments.id),
+  playerId: uuid("player_id").notNull().references(() => players.id),
+  role: orgRole("role").notNull().default("full"),
+}, t => [uniqueIndex("tournament_organizers_pk").on(t.tournamentId, t.playerId)]);
+
+export const invites = pgTable("invites", {
+  id: id(),
+  token: text("token").notNull().unique(),
+  kind: inviteKind("kind").notNull(),
+  tournamentId: uuid("tournament_id").notNull().references(() => tournaments.id),
+  createdBy: uuid("created_by").notNull().references(() => players.id),
+  registrationId: uuid("registration_id").references(() => registrations.id),
+  matchId: uuid("match_id").references(() => matches.id),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+export const shareChannels = pgTable("share_channels", {
+  id: id(),
+  tournamentId: uuid("tournament_id").notNull().references(() => tournaments.id),
+  label: text("label").notNull(),
+  key: text("key").notNull(),
+  createdAt: createdAt(),
+}, t => [uniqueIndex("share_channels_key_idx").on(t.tournamentId, t.key)]);
+
+export const linkEvents = pgTable("link_events", {
+  id: id(),
+  tournamentId: uuid("tournament_id").notNull().references(() => tournaments.id),
+  channelKey: text("channel_key"),
+  kind: text("kind", { enum: ["open", "apply"] }).notNull(),
+  createdAt: createdAt(),
+}, t => [index("link_events_tournament_idx").on(t.tournamentId, t.kind)]);
+
+export const registrations = pgTable("registrations", {
+  id: id(),
+  tournamentId: uuid("tournament_id").notNull().references(() => tournaments.id),
+  type: registrationType("type").notNull(),
+  createdBy: uuid("created_by").notNull().references(() => players.id),
+  channelKey: text("channel_key"),
+  createdAt: createdAt(),
+});
+
+export const entries = pgTable("entries", {
+  id: id(),
+  registrationId: uuid("registration_id").notNull().references(() => registrations.id),
+  tournamentId: uuid("tournament_id").notNull().references(() => tournaments.id),
+  playerId: uuid("player_id").notNull().references(() => players.id),
+  status: entryStatus("status").notNull().default("pending"),
+  decidedBy: uuid("decided_by").references(() => players.id),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  note: text("note"),
+  createdAt: createdAt(),
+}, t => [
+  // one active entry per player per tournament
+  uniqueIndex("entries_active_idx").on(t.tournamentId, t.playerId).where(sql`status in ('pending','approved')`),
+]);
+
+export const teams = pgTable("teams", {
+  id: id(),
+  tournamentId: uuid("tournament_id").notNull().references(() => tournaments.id),
+  rightPlayerId: uuid("right_player_id").notNull().references(() => players.id),
+  leftPlayerId: uuid("left_player_id").notNull().references(() => players.id),
+  status: teamStatus("status").notNull(),
+  seed: smallint("seed"),
+  createdFrom: text("created_from", { enum: ["registration", "organizer"] }).notNull(),
+  createdAt: createdAt(),
+});
+
+export const groups = pgTable("groups", {
+  id: id(),
+  tournamentId: uuid("tournament_id").notNull().references(() => tournaments.id),
+  name: text("name").notNull(),
+  teamIds: uuid("team_ids").array().notNull(),
+});
+
+export const matches = pgTable("matches", {
+  id: id(),
+  tournamentId: uuid("tournament_id").notNull().references(() => tournaments.id),
+  stage: text("stage", { enum: ["group", "league", "r32", "r16", "qf", "sf", "final", "third"] }).notNull(),
+  round: smallint("round").notNull(),
+  groupId: uuid("group_id").references(() => groups.id),
+  court: text("court"),
+  scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
+  teamA: uuid("team_a").references(() => teams.id),
+  teamB: uuid("team_b").references(() => teams.id),
+  resultType: resultType("result_type"),
+  sets: jsonb("sets").$type<{ a: number; b: number }[]>(),
+  winnerTeamId: uuid("winner_team_id").references(() => teams.id),
+  version: integer("version").notNull().default(0),
+});
+
+/** Append-only. Rendered in the viewer's language from action + payload. */
+export const activityLog = pgTable("activity_log", {
+  id: id(),
+  tournamentId: uuid("tournament_id").notNull().references(() => tournaments.id),
+  actorType: text("actor_type", { enum: ["player", "organizer", "system"] }).notNull(),
+  actorId: uuid("actor_id"),
+  action: text("action").notNull(),
+  payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: createdAt(),
+}, t => [index("activity_log_tournament_idx").on(t.tournamentId, t.createdAt)]);
