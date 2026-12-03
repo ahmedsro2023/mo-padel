@@ -7,7 +7,8 @@ import * as s from "./schema";
 import { exampleCounts, insertExamples, removeExamples, seedDemoIfEmpty } from "./seed-demo";
 import { matchIdForHold, readMatches, readTournament, writeMatch, writePlayers, writeTournament } from "./uow";
 
-const NIGHT = "6d0c6b7a-1f2e-4b3c-9a8d-0000000000a2"; // Meydan Friday Night: league, auto, 2.0–2.9, 3 offline + 2 teams of 8
+const NIGHT = "6d0c6b7a-1f2e-4b3c-9a8d-0000000000a3"; // Azizi Venice Ladies Open: competition with rules, auto, 1.0–2.9, cap 12
+const T_MEYDAN = "6d0c6b7a-1f2e-4b3c-9a8d-0000000000a2"; // Meydan Friday Night: social
 let db: DB;
 
 beforeAll(async () => {
@@ -24,7 +25,12 @@ describe("demo data in a real Postgres", () => {
     const ts = await db.select().from(s.tournaments);
     expect(ts).toHaveLength(6);
     const teams = await db.select().from(s.teams);
-    expect(teams.filter(t => t.status === "in")).toHaveLength(7);
+    expect(teams.filter(t => t.status === "in")).toHaveLength(5);
+    // the social night has players who came alone, no teams
+    const social = await db.select().from(s.entries).where(eq(s.entries.tournamentId, T_MEYDAN));
+    expect(social).toHaveLength(4);
+    expect(social.every(e => e.status === "approved")).toBe(true);
+    expect(await db.select().from(s.venues)).toHaveLength(6);
     const pending = await db.select().from(s.entries).where(eq(s.entries.status, "pending"));
     expect(pending.length).toBeGreaterThanOrEqual(4);
     const ms = await readMatches(undefined, [], db);
@@ -35,11 +41,11 @@ describe("demo data in a real Postgres", () => {
 describe("apply flow persisted through the unit of work", () => {
   it("applies with an invite link, the partner accepts, and the team is saved", async () => {
     const a = await signUp("+201555000001", "Alpha", 2.5);
-    const r = await writeTournament(NIGHT, { players: [a.id] }, st => apply(st, a.id, { tournamentId: NIGHT, mode: "invite" }), db);
+    const r = await writeTournament(NIGHT, { players: [a.id] }, st => apply(st, a.id, { tournamentId: NIGHT, mode: "invite", agreedRules: true }), db);
     if (!r?.ok || !r.inviteToken) throw new Error("apply failed");
 
     const b = await signUp("+201555000002", "Bravo", 2.4, "left");
-    const acc = await writeTournament(NIGHT, { players: [b.id] }, st => acceptInvite(st, b.id, r.inviteToken!), db);
+    const acc = await writeTournament(NIGHT, { players: [b.id] }, st => acceptInvite(st, b.id, r.inviteToken!, true), db);
     expect(acc).toMatchObject({ ok: true });
 
     const status = await readTournament(NIGHT, { players: [a.id] }, st => myStatus(st, a.id, NIGHT), db);
@@ -54,7 +60,7 @@ describe("apply flow persisted through the unit of work", () => {
       const a = await signUp(`+97150555${String(n).padStart(4, "0")}`, `P${n}`, 2.5);
       const b = `+97150556${String(n).padStart(4, "0")}`;
       await signUp(b, `Q${n}`, 2.5, "left");
-      await writeTournament(NIGHT, { players: [a.id], phones: [b] }, st => apply(st, a.id, { tournamentId: NIGHT, mode: "phone", partnerPhone: b }), db);
+      await writeTournament(NIGHT, { players: [a.id], phones: [b] }, st => apply(st, a.id, { tournamentId: NIGHT, mode: "phone", partnerPhone: b, agreedRules: true }), db);
       return a;
     };
     const [{ capacity, offlineTeams }] = await db.select({ capacity: s.tournaments.capacity, offlineTeams: s.tournaments.offlineTeams })
@@ -64,11 +70,24 @@ describe("apply flow persisted through the unit of work", () => {
     for (let n = 2; n <= capacity - offlineTeams - inNow; n++) c = await pair(n);
     const e = await signUp("+201555000005", "Echo", 2.5);
     await signUp("+201555000006", "Foxtrot", 2.5, "left");
-    await writeTournament(NIGHT, { players: [e.id], phones: ["+201555000006"] }, st => apply(st, e.id, { tournamentId: NIGHT, mode: "phone", partnerPhone: "+201555000006" }), db);
+    await writeTournament(NIGHT, { players: [e.id], phones: ["+201555000006"] }, st => apply(st, e.id, { tournamentId: NIGHT, mode: "phone", partnerPhone: "+201555000006", agreedRules: true }), db);
     expect((await readTournament(NIGHT, { players: [e.id] }, st => myStatus(st, e.id, NIGHT), db))?.team?.status).toBe("waitlist");
 
     await writeTournament(NIGHT, { players: [c.id] }, st => withdraw(st, c.id, NIGHT), db);
     expect((await readTournament(NIGHT, { players: [e.id] }, st => myStatus(st, e.id, NIGHT), db))?.team?.status).toBe("in");
+  });
+});
+
+describe("social play persisted", () => {
+  it("lets any level in alone, at once, and refuses teams", async () => {
+    const low = await signUp("+971507770001", "Newbie", 0.5);
+    const r = await writeTournament(T_MEYDAN, { players: [low.id] }, st => apply(st, low.id, { tournamentId: T_MEYDAN, mode: "solo" }), db);
+    expect(r).toMatchObject({ ok: true });
+    expect(await readTournament(T_MEYDAN, { players: [low.id] }, st => myStatus(st, low.id, T_MEYDAN), db))
+      .toMatchObject({ entryStatus: "approved", mode: "solo" });
+    const b = await signUp("+971507770002", "Pair", 3);
+    expect(await writeTournament(T_MEYDAN, { players: [b.id] }, st => apply(st, b.id, { tournamentId: T_MEYDAN, mode: "invite" }), db))
+      .toEqual({ ok: false, error: "social_solo_only" });
   });
 });
 

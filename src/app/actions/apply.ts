@@ -21,6 +21,8 @@ export interface ApplyDraft {
   partnerPhone?: string;
   partner?: ProfileDraft;
   channelKey?: string | null;
+  /** competition: the player ticked "I agree to the rules" */
+  agreedRules?: boolean;
 }
 
 async function tournamentRow(id: string) {
@@ -49,7 +51,7 @@ export async function lookupPartner(rawPhone: string): Promise<LookupResult> {
 export async function previewApply(d: ApplyDraft): Promise<Warning[]> {
   const me = await currentPlayer();
   const t = await tournamentRow(d.tournamentId);
-  if (!me || !t) return [];
+  if (!me || !t || t.playType === "social") return [];
   let partner = null;
   if (d.mode === "phone" && d.partnerPhone) {
     const phone = normalizePhone(d.partnerPhone);
@@ -69,6 +71,7 @@ export async function submitApply(d: ApplyDraft): Promise<SubmitResult> {
   const t = await tournamentRow(d.tournamentId);
   if (!t || t.example) return { ok: false, error: "not_open" };
   const channelKey = d.channelKey ? d.channelKey.slice(0, 40) : null;
+  const agreedRules = d.agreedRules === true;
 
   let r;
   if (d.mode === "phone") {
@@ -77,10 +80,10 @@ export async function submitApply(d: ApplyDraft): Promise<SubmitResult> {
     const partner = d.partner ? profileSchema.safeParse(d.partner) : null;
     if (partner && !partner.success) return { ok: false, error: "invalid" };
     r = await writeTournament(t.id, { players: [me.id], phones: [phone] },
-      st => apply(st, me.id, { tournamentId: t.id, mode: "phone", partnerPhone: phone, partner: partner?.data, channelKey }));
+      st => apply(st, me.id, { tournamentId: t.id, mode: "phone", partnerPhone: phone, partner: partner?.data, channelKey, agreedRules }));
   } else {
     const mode = d.mode;
-    r = await writeTournament(t.id, { players: [me.id] }, st => apply(st, me.id, { tournamentId: t.id, mode, channelKey }));
+    r = await writeTournament(t.id, { players: [me.id] }, st => apply(st, me.id, { tournamentId: t.id, mode, channelKey, agreedRules }));
   }
   if (!r) return { ok: false, error: "not_open" };
   if (!r.ok) return r;
@@ -100,14 +103,14 @@ export async function withdrawAction(tournamentId: string) {
   return r ?? { ok: false as const, error: "not_applied" as const };
 }
 
-export async function acceptInviteAction(token: string): Promise<{ ok: true; slug: string } | { ok: false; error: InviteError | "login" }> {
+export async function acceptInviteAction(token: string, agreedRules = false): Promise<{ ok: true; slug: string } | { ok: false; error: InviteError | "login" }> {
   const me = await currentPlayer();
   if (!me) return { ok: false, error: "login" };
   const db = await getDb();
   const [inv] = await db.select({ tournamentId: s.invites.tournamentId, slug: s.tournaments.slug }).from(s.invites)
     .innerJoin(s.tournaments, eq(s.tournaments.id, s.invites.tournamentId)).where(eq(s.invites.token, token));
   if (!inv) return { ok: false, error: "invalid" };
-  const r = await writeTournament(inv.tournamentId, { players: [me.id] }, st => acceptInvite(st, me.id, token));
+  const r = await writeTournament(inv.tournamentId, { players: [me.id] }, st => acceptInvite(st, me.id, token, agreedRules === true));
   if (!r) return { ok: false, error: "invalid" };
   if (!r.ok) return r;
   revalidatePath(`/t/${inv.slug}`);

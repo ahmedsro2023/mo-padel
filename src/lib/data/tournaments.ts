@@ -10,15 +10,18 @@ import type { SlugLookup, TeamView, TournamentStatus, TournamentView } from "./t
 
 const confirmed = sql<number>`(${s.tournaments.offlineTeams} + (select count(*) from ${s.teams} where ${s.teams.tournamentId} = ${s.tournaments.id} and ${s.teams.status} = 'in'))::int`;
 
+/** social: players taking part (each signs up alone; offline teams count as 2) */
+const players = sql<number>`(${s.tournaments.offlineTeams} * 2 + (select count(*) from ${s.entries} where ${s.entries.tournamentId} = ${s.tournaments.id} and ${s.entries.status} = 'approved'))::int`;
+
 async function selectViews(where?: ReturnType<typeof and>, order: "start" | "created" = "start"): Promise<TournamentView[]> {
   const db = await getDb();
   const rows = await db
-    .select({ t: s.tournaments, organizerName: sql<string>`coalesce(${s.players.name}, '')`, confirmedTeams: confirmed })
+    .select({ t: s.tournaments, organizerName: sql<string>`coalesce(${s.players.name}, '')`, confirmedTeams: confirmed, confirmedPlayers: players })
     .from(s.tournaments)
     .leftJoin(s.players, eq(s.players.id, s.tournaments.organizerId))
     .where(where)
     .orderBy(order === "start" ? asc(s.tournaments.startsAt) : desc(s.tournaments.createdAt));
-  return rows.map(r => ({ ...r.t, organizerName: r.organizerName, confirmedTeams: r.confirmedTeams }));
+  return rows.map(r => ({ ...r.t, organizerName: r.organizerName, confirmedTeams: r.confirmedTeams, confirmedPlayers: r.confirmedPlayers }));
 }
 
 export interface ListFilter {

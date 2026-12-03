@@ -6,6 +6,7 @@ import { createStore, type ApplyTournament, type Store } from "./store";
 const T: ApplyTournament = {
   id: "t1", slug: "cup", name: "Cup", status: "open", startsAt: new Date("2026-12-10T17:00:00Z"),
   levelMin: 3.0, levelMax: 3.9, teamCap: 7.3, capacity: 2, approvalMode: "auto", baseTeams: 0,
+  playType: "competition", rules: null,
 };
 
 let s: Store;
@@ -213,5 +214,51 @@ describe("upsertProfile", () => {
     expect(claimed).toMatchObject({ name: "Bassem", rating: 3.6 });
     expect(claimed.claimedAt).not.toBeNull();
     expect([...s.players.values()].filter(p => p.phone === "+201000000002")).toHaveLength(1);
+  });
+});
+
+describe("play types", () => {
+  const social = { ...T, id: "s1", playType: "social" as const, approvalMode: "manual" as const, capacity: 1 };
+  const comp = { ...T, id: "c1", rules: "Be on time. Golden point at deuce." };
+  beforeEach(() => { s.tournaments.set(social.id, { ...social }); s.tournaments.set(comp.id, { ...comp }); });
+
+  it("social: any level is in at once, even if the organizer approves by hand", () => {
+    const low = player("+971500000001", "Low", 0.8);
+    const r = apply(s, low.id, { tournamentId: "s1", mode: "solo" });
+    expect(r).toMatchObject({ ok: true, warnings: [] });
+    expect(myStatus(s, low.id, "s1")).toMatchObject({ entryStatus: "approved", mode: "solo", warnings: [] });
+  });
+
+  it("social: players sign up alone, never as a team", () => {
+    const a = player("+971500000001", "A", 3);
+    expect(apply(s, a.id, { tournamentId: "s1", mode: "invite" })).toEqual({ ok: false, error: "social_solo_only" });
+    expect(apply(s, a.id, { tournamentId: "s1", mode: "phone", partnerPhone: "+971500000002" }))
+      .toEqual({ ok: false, error: "social_solo_only" });
+  });
+
+  it("social: full when every place (2 per team) is taken", () => {
+    const [a, b, c] = ["1", "2", "3"].map(n => player(`+97150000000${n}`, n, 2));
+    expect(apply(s, a!.id, { tournamentId: "s1", mode: "solo" }).ok).toBe(true);
+    expect(apply(s, b!.id, { tournamentId: "s1", mode: "solo" }).ok).toBe(true);
+    expect(apply(s, c!.id, { tournamentId: "s1", mode: "solo" })).toEqual({ ok: false, error: "full" });
+  });
+
+  it("competition with rules: players must agree, and it is recorded", () => {
+    const a = player("+971500000001", "A", 3.4);
+    expect(apply(s, a.id, { tournamentId: "c1", mode: "solo" })).toEqual({ ok: false, error: "rules_not_agreed" });
+    const r = apply(s, a.id, { tournamentId: "c1", mode: "invite", agreedRules: true });
+    expect(r.ok).toBe(true);
+    const reg = [...s.registrations.values()].find(x => x.tournamentId === "c1")!;
+    expect(reg.agreedRulesAt).toEqual(now);
+    // the invited partner agrees too
+    const b = player("+971500000002", "B", 3.5, "left");
+    const token = r.ok ? r.inviteToken! : "";
+    expect(acceptInvite(s, b.id, token)).toEqual({ ok: false, error: "rules_not_agreed" });
+    expect(acceptInvite(s, b.id, token, true)).toEqual({ ok: true, tournamentId: "c1" });
+  });
+
+  it("competition without rules needs no agreement", () => {
+    const a = player("+971500000001", "A", 3.4);
+    expect(apply(s, a.id, { tournamentId: "t1", mode: "solo" }).ok).toBe(true);
   });
 });

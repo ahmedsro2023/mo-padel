@@ -4,7 +4,11 @@ import type { PlaySide } from "@/lib/engine/pairing";
 
 /** In-memory mirror of the Drizzle tables the apply flow touches. Swapped for Postgres later. */
 export interface Player { id: string; phone: string | null; name: string; rating: number; side: PlaySide; claimedAt: Date | null; createdAt: Date }
-export interface Registration { id: string; tournamentId: string; type: "single" | "team"; createdBy: string; channelKey: string | null; createdAt: Date }
+export interface Registration {
+  id: string; tournamentId: string; type: "single" | "team"; createdBy: string; channelKey: string | null;
+  /** competition with rules: when the player ticked "I agree to the rules" */
+  agreedRulesAt: Date | null; createdAt: Date;
+}
 export type EntryStatus = "pending" | "approved" | "rejected" | "withdrawn";
 export interface Entry {
   id: string; registrationId: string; tournamentId: string; playerId: string; status: EntryStatus;
@@ -26,6 +30,10 @@ export interface ApplyTournament {
   id: string; slug: string; name: string; status: "draft" | "pending_review" | "open" | "running" | "closed";
   startsAt: Date; levelMin: number; levelMax: number; teamCap: number | null; capacity: number;
   approvalMode: "manual" | "auto";
+  /** social: anyone, any level, alone, accepted at once. competition: levels, approvals, rules. */
+  playType: "social" | "competition";
+  /** competition rules players must agree to (null or empty = none) */
+  rules: string | null;
   /** Teams confirmed before this store existed (seed data). */
   baseTeams: number;
 }

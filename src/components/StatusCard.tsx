@@ -25,17 +25,23 @@ export function StatusCard({ status: s, tournament, meName, inviteUrl, canWithdr
   const [copied, setCopied] = useState(false);
 
   const steps: Step[] = [{ state: "done", title: t.my.applied, sub: tournament.name }];
-  if (s.mode === "solo") steps.push({ state: "now", title: t.my.solo, sub: t.my.soloSub });
+  if (s.playType === "social") {
+    // social: in at once, nothing to wait for but the day itself
+    steps.push({ state: s.entryStatus === "approved" ? "done" : "bad", title: s.entryStatus === "approved" ? t.play.inTitle : t.my.rejected, sub: t.play.inSub });
+    steps.push({ state: "todo", title: t.play.mixed, sub: t.play.mixedSub });
+  } else if (s.mode === "solo") steps.push({ state: "now", title: t.my.solo, sub: t.my.soloSub });
   else if (!s.partner) steps.push({ state: "now", title: t.my.waitingPartner, sub: t.my.waitingPartnerSub });
   else steps.push({ state: "done", title: fill(t.my.partnerOk, { name: s.partner.name }), sub: t.my.partnerOkSub });
 
-  if (s.entryStatus === "rejected") steps.push({ state: "bad", title: t.my.rejected, sub: t.my.rejectedSub });
+  if (s.playType === "social") { /* steps already complete */ }
+  else if (s.entryStatus === "rejected") steps.push({ state: "bad", title: t.my.rejected, sub: t.my.rejectedSub });
   else if (s.entryStatus === "pending") steps.push({ state: "now", title: t.my.reviewing, sub: t.my.reviewingSub });
   else steps.push({ state: "done", title: t.my.approved, sub: t.my.approvedSub });
 
-  if (s.team?.status === "in") steps.push({ state: "done", title: t.my.inTeam, sub: fill(t.my.inTeamSub, { side: t.sides[s.team.mySide] }) });
+  if (s.playType === "social") { /* no teams before the day */ }
+  else if (s.team?.status === "in") steps.push({ state: "done", title: t.my.inTeam, sub: fill(t.my.inTeamSub, { side: t.sides[s.team.mySide] }) });
   else if (s.team?.status === "waitlist") steps.push({ state: "now", title: t.my.waitlist, sub: t.my.waitlistSub });
-  steps.push({ state: "todo", title: t.my.draw, sub: t.my.drawSub });
+  if (s.playType !== "social") steps.push({ state: "todo", title: t.my.draw, sub: t.my.drawSub });
 
   const pill = s.entryStatus === "rejected" ? [t.my.isRejected, "bg-[#fde7ea] text-[#c42a43]"]
     : s.team?.status === "in" ? [t.my.team, "bg-ok-bg text-ok"]

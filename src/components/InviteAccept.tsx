@@ -8,19 +8,23 @@ import { useT } from "@/i18n/client";
 import { AuthFlow } from "./auth/AuthFlow";
 import { Sheet } from "./Sheet";
 import { Icon } from "./ui";
+import { RulesAgree } from "./RulesAgree";
 
 type Blocked = keyof Dict["invite"]["err"] | null;
 
-export function InviteAccept({ token, slug, loggedIn, blocked }: { token: string; slug: string; loggedIn: boolean; blocked: Blocked }) {
+export function InviteAccept({ token, slug, loggedIn, blocked, rules = null }: {
+  token: string; slug: string; loggedIn: boolean; blocked: Blocked; rules?: string | null;
+}) {
   const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(blocked ? t.invite.err[blocked] : null);
   const [login, setLogin] = useState(false);
   const [step, setStep] = useState("details");
+  const [agreed, setAgreed] = useState(false);
 
   const accept = () => start(async () => {
-    const r = await acceptInviteAction(token);
+    const r = await acceptInviteAction(token, agreed);
     if (!r.ok) return setError(t.invite.err[r.error]);
     router.push(`/t/${r.slug}`);
     router.refresh();
@@ -35,8 +39,9 @@ export function InviteAccept({ token, slug, loggedIn, blocked }: { token: string
 
   return (
     <>
+      {rules && <div className="mb-3"><RulesAgree rules={rules} checked={agreed} onChange={v => { setAgreed(v); setError(null); }} /></div>}
       {error && <p role="alert" className="text-[13px] font-semibold text-[#c42a43]">{error}</p>}
-      <button type="button" disabled={pending} onClick={() => (loggedIn ? accept() : setLogin(true))} className="btn btn-neon w-full">
+      <button type="button" disabled={pending || (!!rules && !agreed)} onClick={() => (loggedIn ? accept() : setLogin(true))} className="btn btn-neon w-full">
         <Icon name="check" /> {loggedIn ? t.invite.confirm : t.invite.confirmLogin}
       </button>
       <Sheet open={login} onClose={() => setLogin(false)} label={t.auth.login} stepKey={step}>

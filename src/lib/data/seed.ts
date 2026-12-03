@@ -1,4 +1,5 @@
 import { UTC_OFFSET } from "@/lib/region";
+import { DEFAULT_RULES } from "@/content/padel-rules";
 import { PHOTOS } from "./photos";
 import type { TournamentRow } from "./types";
 
@@ -37,14 +38,27 @@ function at(days: number, hhmm: string): Date {
 const base = {
   teamCap: null, matchFormat: "oneSet", approvalMode: "auto", applicationsCloseAt: null,
   featured: false, prize: null, champion: null, offlineTeams: 0, example: true, createdAt: new Date(),
-  organizerId: DEMO_ORGANIZER.id,
+  organizerId: DEMO_ORGANIZER.id, playType: "competition", rules: DEFAULT_RULES.en, venueId: null,
 } as const;
+/** Social nights: no levels, no approvals, no rules; players sign up alone and are mixed on the day. */
+const social = { playType: "social", rules: null, levelMin: 0, levelMax: 7, approvalMode: "auto" } as const;
+
+/** The example organizer's saved places (fixed ids so they can be loaded again). */
+export const SEED_VENUES = [
+  { id: "6d0c6b7a-1f2e-4b3c-9a8d-0000000000b1", name: "Azizi Riviera, Meydan", area: "Meydan", q: "Azizi Riviera Meydan Dubai" },
+  { id: "6d0c6b7a-1f2e-4b3c-9a8d-0000000000b2", name: "Azizi Riviera Courts, Meydan", area: "Meydan", q: "Azizi Riviera Meydan Dubai" },
+  { id: "6d0c6b7a-1f2e-4b3c-9a8d-0000000000b3", name: "Azizi Venice, Dubai South", area: "Dubai South", q: "Azizi Venice Dubai South" },
+  { id: "6d0c6b7a-1f2e-4b3c-9a8d-0000000000b4", name: "Azizi Farishta, Al Furjan", area: "Al Furjan", q: "Azizi Farishta Al Furjan Dubai" },
+  { id: "6d0c6b7a-1f2e-4b3c-9a8d-0000000000b5", name: "Azizi Beach Oasis, Dubai Studio City", area: "Dubai Studio City", q: "Azizi Beach Oasis Dubai Studio City" },
+  { id: "6d0c6b7a-1f2e-4b3c-9a8d-0000000000b6", name: "Azizi Mina, Palm Jumeirah", area: "Palm Jumeirah", q: "Azizi Mina Palm Jumeirah" },
+].map(v => ({ ...v, mapUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(v.q)}` }));
 
 export const T_RIVIERA = "6d0c6b7a-1f2e-4b3c-9a8d-0000000000a1";
 export const T_MEYDAN = "6d0c6b7a-1f2e-4b3c-9a8d-0000000000a2";
 
 export function seedTournaments(): TournamentRow[] {
-  return [
+  const venueOf = (name: string) => SEED_VENUES.find(v => v.name === name)?.id ?? null;
+  return ([
     {
       ...base, id: T_RIVIERA, slug: "azizi-riviera-open", shortCode: "rv7k2",
       name: "Azizi Riviera Open", startsAt: at(7, "19:00"), venue: "Azizi Riviera, Meydan",
@@ -54,7 +68,7 @@ export function seedTournaments(): TournamentRow[] {
     {
       ...base, id: T_MEYDAN, slug: "meydan-friday-night", shortCode: "md3x9",
       name: "Meydan Friday Night Padel", startsAt: next(5, "21:00"), venue: "Azizi Riviera Courts, Meydan",
-      levelMin: 2.0, levelMax: 2.9, capacity: 8, format: "league", status: "open", featured: true,
+      ...social, capacity: 8, format: "league", status: "open", featured: true,
       prize: "Rackets and padel store vouchers", coverUrl: PHOTOS.hitting, offlineTeams: 3,
     },
     {
@@ -66,7 +80,7 @@ export function seedTournaments(): TournamentRow[] {
     {
       ...base, id: "6d0c6b7a-1f2e-4b3c-9a8d-0000000000a4", slug: "beginners-saturday-al-furjan", shortCode: "fj6t3",
       name: "Beginners Saturday", startsAt: next(6, "10:00", 3), venue: "Azizi Farishta, Al Furjan",
-      levelMin: 0.0, levelMax: 1.9, capacity: 16, format: "groups_knockout", status: "open",
+      ...social, capacity: 16, format: "groups_knockout", status: "open",
       prize: "Medals for the top 3", coverUrl: PHOTOS.rackets, offlineTeams: 5,
     },
     {
@@ -81,7 +95,7 @@ export function seedTournaments(): TournamentRow[] {
       levelMin: 1.0, levelMax: 2.4, capacity: 8, format: "league", status: "closed",
       coverUrl: PHOTOS.blueCourt, offlineTeams: 8, champion: "Omar Haddad / Yousef Nasser",
     },
-  ];
+  ] as TournamentRow[]).map(t => ({ ...t, venueId: venueOf(t.venue) }));
 }
 
 export const SEED_SLUG_HISTORY: Record<string, string> = { "riviera-open": "azizi-riviera-open" };

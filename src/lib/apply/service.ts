@@ -49,8 +49,12 @@ export const confirmedTeams = (s: Store, tournamentId: string) =>
   (s.tournaments.get(tournamentId)?.baseTeams ?? 0) +
   [...s.teams.values()].filter(t => t.tournamentId === tournamentId && t.status === "in").length;
 
-function newRegistration(s: Store, tournamentId: string, type: Registration["type"], createdBy: string, channelKey: string | null = null) {
-  const r: Registration = { id: s.id(), tournamentId, type, createdBy, channelKey, createdAt: s.now() };
+function newRegistration(
+  s: Store, tournamentId: string, type: Registration["type"], createdBy: string, channelKey: string | null = null, agreedRules = false,
+) {
+  const r: Registration = {
+    id: s.id(), tournamentId, type, createdBy, channelKey, agreedRulesAt: agreedRules ? s.now() : null, createdAt: s.now(),
+  };
   s.registrations.set(r.id, r);
   return r;
 }
@@ -104,17 +108,27 @@ function sendPartnerToPool(s: Store, reg: Registration, leavingPlayerId: string)
   removeTeamOf(s, reg);
   for (const inv of s.invites.values()) if (inv.registrationId === reg.id && !inv.usedAt) inv.usedAt = s.now();
   if (!partner) return;
-  const pool = newRegistration(s, reg.tournamentId, "single", partner.playerId);
+  const pool = newRegistration(s, reg.tournamentId, "single", partner.playerId, null, !!reg.agreedRulesAt);
   partner.registrationId = pool.id;
   log(s, reg.tournamentId, null, "entry.moved_to_pool", { playerId: partner.playerId });
 }
 
+type ApplyCommon = { tournamentId: string; channelKey?: string | null; agreedRules?: boolean };
 export type ApplyInput =
-  | { tournamentId: string; mode: "solo" | "invite"; channelKey?: string | null }
-  | { tournamentId: string; mode: "phone"; partnerPhone: string; partner?: Profile; channelKey?: string | null };
+  | ApplyCommon & { mode: "solo" | "invite" }
+  | ApplyCommon & { mode: "phone"; partnerPhone: string; partner?: Profile };
 
 export type ApplyError =
-  | "not_open" | "already_applied" | "partner_is_self" | "partner_profile_required" | "partner_already_applied" | "no_player";
+  | "not_open" | "already_applied" | "partner_is_self" | "partner_profile_required" | "partner_already_applied" | "no_player"
+  | "social_solo_only" | "full" | "rules_not_agreed";
+
+export const hasRules = (t: { playType: "social" | "competition"; rules: string | null }) =>
+  t.playType === "competition" && !!t.rules?.trim();
+
+/** Social: players taking part (each one signs up alone; teams are mixed on the day). */
+export const socialPlayers = (s: Store, tournamentId: string) =>
+  (s.tournaments.get(tournamentId)?.baseTeams ?? 0) * 2 +
+  [...s.entries.values()].filter(e => e.tournamentId === tournamentId && e.status === "approved").length;
 
 export type ApplyResult =
   | { ok: true; registrationId: string; inviteToken: string | null; warnings: Warning[] }
@@ -127,8 +141,20 @@ export function apply(s: Store, playerId: string, input: ApplyInput): ApplyResul
   if (!t || t.status !== "open") return { ok: false, error: "not_open" };
   if (activeEntry(s, t.id, me.id)) return { ok: false, error: "already_applied" };
 
+  if (t.playType === "social") {
+    // no rules, no levels, no approvals: one player, in at once (capacity counts teams = 2 players each)
+    if (input.mode !== "solo") return { ok: false, error: "social_solo_only" };
+    if (socialPlayers(s, t.id) >= t.capacity * 2) return { ok: false, error: "full" };
+    const reg = newRegistration(s, t.id, "single", me.id, input.channelKey ?? null);
+    newEntry(s, reg, me.id, true);
+    log(s, t.id, me.id, "application.created", { mode: "social", registrationId: reg.id });
+    return { ok: true, registrationId: reg.id, inviteToken: null, warnings: [] };
+  }
+  if (hasRules(t) && !input.agreedRules) return { ok: false, error: "rules_not_agreed" };
+  const agreed = hasRules(t);
+
   if (input.mode !== "phone") {
-    const reg = newRegistration(s, t.id, input.mode === "solo" ? "single" : "team", me.id, input.channelKey ?? null);
+    const reg = newRegistration(s, t.id, input.mode === "solo" ? "single" : "team", me.id, input.channelKey ?? null, agreed);
     newEntry(s, reg, me.id, autoApproves(t, me, null));
     let inviteToken: string | null = null;
     if (input.mode === "invite") {
@@ -151,7 +177,7 @@ export function apply(s: Store, playerId: string, input: ApplyInput): ApplyResul
   }
   if (activeEntry(s, t.id, partner.id)) return { ok: false, error: "partner_already_applied" };
 
-  const reg = newRegistration(s, t.id, "team", me.id, input.channelKey ?? null);
+  const reg = newRegistration(s, t.id, "team", me.id, input.channelKey ?? null, agreed);
   newEntry(s, reg, me.id, autoApproves(t, me, partner));
   newEntry(s, reg, partner.id, autoApproves(t, partner, me));
   log(s, t.id, me.id, "application.created", { mode: "phone", registrationId: reg.id, partnerId: partner.id });
@@ -159,7 +185,7 @@ export function apply(s: Store, playerId: string, input: ApplyInput): ApplyResul
   return { ok: true, registrationId: reg.id, inviteToken: null, warnings: applicationWarnings(me, partner, t) };
 }
 
-export type InviteError = "invalid" | "used" | "expired" | "self" | "already_applied" | "not_open" | "captain_left";
+export type InviteError = "invalid" | "used" | "expired" | "self" | "already_applied" | "not_open" | "captain_left" | "rules_not_agreed";
 
 export function inviteDetails(s: Store, inviteToken: string) {
   const inv = s.invites.get(inviteToken);
@@ -169,7 +195,7 @@ export function inviteDetails(s: Store, inviteToken: string) {
   return { invite: inv, captain, tournament: t };
 }
 
-export function acceptInvite(s: Store, playerId: string, inviteToken: string):
+export function acceptInvite(s: Store, playerId: string, inviteToken: string, agreedRules = false):
   { ok: true; tournamentId: string } | { ok: false; error: InviteError } {
   const inv = s.invites.get(inviteToken);
   if (!inv) return { ok: false, error: "invalid" };
@@ -179,6 +205,7 @@ export function acceptInvite(s: Store, playerId: string, inviteToken: string):
   const t = s.tournaments.get(inv.tournamentId)!;
   if (t.status !== "open") return { ok: false, error: "not_open" };
   if (activeEntry(s, t.id, playerId)) return { ok: false, error: "already_applied" };
+  if (hasRules(t) && !agreedRules) return { ok: false, error: "rules_not_agreed" };
   const reg = s.registrations.get(inv.registrationId)!;
   const captainEntry = activeEntry(s, t.id, inv.createdBy);
   if (!captainEntry || captainEntry.registrationId !== reg.id) return { ok: false, error: "captain_left" };
@@ -227,6 +254,7 @@ export interface MyStatus {
   entryId: string;
   entryStatus: EntryStatus;
   mode: "solo" | "team";
+  playType: "social" | "competition";
   partner: { id: string; name: string; rating: number; side: PlaySide; entryStatus: EntryStatus } | null;
   team: { id: string; status: "in" | "waitlist"; sideClash: boolean; mySide: "right" | "left" } | null;
   inviteToken: string | null;
@@ -251,12 +279,13 @@ export function myStatus(s: Store, playerId: string, tournamentId: string): MySt
     entryId: mine.id,
     entryStatus: mine.status,
     mode: reg.type === "single" ? "solo" : "team",
+    playType: t.playType,
     partner: p && pe ? { id: p.id, name: p.name, rating: p.rating, side: p.side, entryStatus: pe.status } : null,
     team: team && {
       id: team.id, status: team.status, sideClash: team.sideClash, mySide: team.rightPlayerId === playerId ? "right" : "left",
     },
     inviteToken: mine.status === "rejected" ? null : inv?.token ?? null,
-    warnings: applicationWarnings(me, p, t),
+    warnings: t.playType === "social" ? [] : applicationWarnings(me, p, t),
   };
 }
 

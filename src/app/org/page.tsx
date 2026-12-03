@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { filled, spotsText } from "@/components/spots";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -81,8 +82,8 @@ export default async function OrgDashboard() {
                     </div>
                   </div>
                   <div className="p-4">
-                    <CapacityBar value={x.confirmedTeams} max={x.capacity} />
-                    <p className="mt-1.5 text-[13px] text-muted">{fill(t.site.teams, { n: x.confirmedTeams, c: x.capacity })}</p>
+                    <CapacityBar value={filled(x).n} max={filled(x).c} />
+                    <p className="mt-1.5 text-[13px] text-muted">{spotsText(t, x)}</p>
                     <div className="mt-3 flex items-center gap-2 rounded-full border border-ink/10 bg-white/80 p-1.5 ps-4">
                       <code className="min-w-0 flex-1 truncate text-start font-sans text-sm font-semibold text-deep" dir="ltr">{url.replace("https://", "")}</code>
                       <ShareActions url={url} text={shareText(x, t.locale)} />

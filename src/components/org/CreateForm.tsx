@@ -10,6 +10,9 @@ import type { SlugCheck } from "@/lib/links/slug";
 import { suggestFormat } from "@/lib/validation";
 import { Field, Primary } from "../auth/LoginFlow";
 import { Icon } from "../ui";
+import { VenuePicker } from "./VenuePicker";
+import { defaultRules, RULES_MAX } from "@/content/padel-rules";
+import type { Venue } from "@/lib/data/venues";
 import { intlLocale, UTC_OFFSET } from "@/lib/region";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -24,7 +27,7 @@ function nextDays() {
 const chip = (on: boolean) =>
   `flex-none rounded-full border px-4 py-2 text-sm font-semibold whitespace-nowrap ${on ? "border-ink bg-ink text-white" : "border-ink/10 bg-white"}`;
 
-export function CreateForm({ venueDefault, covers }: { venueDefault: string; covers: readonly string[] }) {
+export function CreateForm({ venues, covers }: { venues: Venue[]; covers: readonly string[] }) {
   const t = useT();
   const days = useRef(nextDays()).current;
   const [name, setName] = useState("");
@@ -33,7 +36,10 @@ export function CreateForm({ venueDefault, covers }: { venueDefault: string; cov
   const [check, setCheck] = useState<SlugCheck | null>(null);
   const [date, setDate] = useState(ymd(days[0]!));
   const [time, setTime] = useState("19:00");
-  const [venue, setVenue] = useState(venueDefault);
+  const [playType, setPlayType] = useState<CreateDraft["playType"]>("competition");
+  const [rules, setRules] = useState<string>(defaultRules(t.locale));
+  const [place, setPlace] = useState<Venue | null>(venues.length === 1 ? venues[0]! : null);
+  const social = playType === "social";
   const [levelMin, setMin] = useState(3.0);
   const [levelMax, setMax] = useState(3.9);
   const [capacity, setCapacity] = useState(16);
@@ -42,7 +48,8 @@ export function CreateForm({ venueDefault, covers }: { venueDefault: string; cov
   const [more, setMore] = useState(false);
   const [teamCap, setTeamCap] = useState<number | null>(null);
   const [prize, setPrize] = useState("");
-  const [cover, setCover] = useState(0);
+  const [cover, setCover] = useState(place?.photoUrl ? -1 : 0);
+  const pickPlace = (v: Venue) => { setPlace(v); setCover(v.photoUrl ? -1 : cover === -1 ? 0 : cover); };
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -67,10 +74,11 @@ export function CreateForm({ venueDefault, covers }: { venueDefault: string; cov
     setError(null);
     if (name.trim().length < 3) return setError(t.org.slugErr.empty);
     if (!check?.ok) return setError(t.org.slugErr[check?.ok === false ? check.reason : "empty"]);
+    if (!place) return setError(t.place.err.pick);
     start(async () => {
       const r = await createTournament({
-        name: name.trim(), slug, startsAt, venue: venue.trim(), levelMin, levelMax, teamCap, capacity,
-        matchFormat, approvalMode, prize: prize.trim(), coverIndex: cover,
+        name: name.trim(), slug, startsAt, venueId: place.id, levelMin, levelMax, teamCap, capacity,
+        matchFormat, approvalMode, prize: prize.trim(), coverIndex: cover, playType, rules,
       });
       // success redirects; we only get here on failure
       if (r?.error === "slug" && r.check && !r.check.ok) { setCheck(r.check); setError(t.org.slugErr[r.check.reason]); }
@@ -115,6 +123,28 @@ export function CreateForm({ venueDefault, covers }: { venueDefault: string; cov
       </Card>
 
       <Card>
+        <p className="text-sm font-semibold">{t.play.title}</p>
+        <div role="radiogroup" aria-label={t.play.title} className="mt-2 grid gap-2.5 sm:grid-cols-2">
+          {(["social", "competition"] as const).map(k => {
+            const on = playType === k;
+            return (
+              <button key={k} type="button" role="radio" aria-checked={on} onClick={() => setPlayType(k)}
+                className={`rounded-2xl border-2 p-4 text-start transition ${on ? (k === "social" ? "border-[#0b8a4a] bg-ok-bg" : "border-blue bg-blue/5") : "border-ink/10 bg-white"}`}>
+                <span className="flex items-center gap-2 font-bold">
+                  <span className={`grid size-8 place-items-center rounded-full ${k === "social" ? "bg-[#0b8a4a] text-white" : "bg-blue text-white"}`}>
+                    <Icon name={k === "social" ? "users" : "trophy"} className="size-4" />
+                  </span>
+                  {t.play[k]}
+                  {on && <Icon name="check" className="ms-auto size-5" />}
+                </span>
+                <span className="mt-2 block text-[13px] leading-snug text-muted">{k === "social" ? t.play.socialSub : t.play.competitionSub}</span>
+              </button>
+            );
+          })}
+        </div>
+      </Card>
+
+      <Card>
         <p className="text-sm font-semibold">{t.org.when}</p>
         <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto">
           {days.map(d => (
@@ -127,14 +157,14 @@ export function CreateForm({ venueDefault, covers }: { venueDefault: string; cov
           <Field><input aria-label={t.org.date} type="date" value={date} onChange={e => e.target.value && setDate(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3 outline-none" /></Field>
           <Field><input aria-label={t.org.time} type="time" value={time} onChange={e => e.target.value && setTime(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3 outline-none" /></Field>
         </div>
-        <label htmlFor="nVenue" className="mt-4 block text-sm font-semibold">{t.org.where}</label>
-        <Field>
-          <input id="nVenue" maxLength={80} placeholder={t.org.venuePh} value={venue} onChange={e => setVenue(e.target.value)}
-            className="min-w-0 flex-1 bg-transparent py-3.5 text-[17px] outline-none" />
-        </Field>
       </Card>
 
       <Card>
+        <p className="text-sm font-semibold">{t.place.title}</p>
+        <VenuePicker venues={venues} value={place?.id ?? null} onChange={pickPlace} />
+      </Card>
+
+      {!social && <Card>
         <div className="flex items-center justify-between">
           <p className="text-sm font-semibold">{t.org.level}</p>
           <b className="num" dir="ltr">{levelMin.toFixed(1)} – {levelMax.toFixed(1)}</b>
@@ -150,7 +180,7 @@ export function CreateForm({ venueDefault, covers }: { venueDefault: string; cov
         <label className="block text-[13px] text-muted" htmlFor="nMax">{t.org.to} <bdi dir="ltr">{levelMax.toFixed(1)}</bdi></label>
         <input id="nMax" type="range" min={0} max={7} step={0.1} value={levelMax} dir="ltr" className="w-full accent-blue"
           onChange={e => { const v = Number(e.target.value); setMax(v); if (v < levelMin) setMin(v); }} />
-      </Card>
+      </Card>}
 
       <Card>
         <p className="text-sm font-semibold">{t.org.teams}</p>
@@ -159,19 +189,43 @@ export function CreateForm({ venueDefault, covers }: { venueDefault: string; cov
             <button key={c} type="button" onClick={() => setCapacity(c)} className={chip(capacity === c)}><bdi dir="ltr">{c}</bdi></button>
           ))}
         </div>
+        {social && <p className="mt-2 text-[13px] text-muted">= {fill(t.play.socialSpots, { n: capacity * 2 })}</p>}
         <p className="mt-3 flex items-center gap-2 rounded-2xl bg-ok-bg px-3.5 py-3 text-sm text-[#0b5a30]">
           <Icon name="check" /> {fill(t.org.suggested, { f: t.format[suggestFormat(capacity)] })}
         </p>
         <p className="mt-4 text-sm font-semibold">{t.org.match}</p>
         <Seg value={matchFormat} onChange={setMatchFormat} options={[["oneSet", t.matchFormat.oneSet], ["bo3", t.matchFormat.bo3]]} />
-        <p className="mt-4 text-sm font-semibold">{t.org.approval}</p>
-        <Seg value={approvalMode} onChange={setApproval} options={[["auto", t.org.auto], ["manual", t.org.manual]]} />
-        <p className="mt-2 text-[13px] text-muted">{approvalMode === "auto" ? t.org.autoHint : t.org.manualHint}</p>
+        {!social && <>
+          <p className="mt-4 text-sm font-semibold">{t.org.approval}</p>
+          <Seg value={approvalMode} onChange={setApproval} options={[["auto", t.org.auto], ["manual", t.org.manual]]} />
+          <p className="mt-2 text-[13px] text-muted">{approvalMode === "auto" ? t.org.autoHint : t.org.manualHint}</p>
+        </>}
       </Card>
+
+      {!social && (
+        <Card>
+          <label htmlFor="nRules" className="flex items-center gap-2 text-sm font-semibold"><Icon name="rules" className="size-4" /> {t.rules.title}</label>
+          <p className="mt-1 text-[13px] text-muted">{t.rules.hint}</p>
+          <textarea id="nRules" value={rules} maxLength={RULES_MAX} rows={9} onChange={e => setRules(e.target.value)}
+            className="mt-2 w-full resize-y rounded-2xl border border-ink/10 bg-white p-3.5 text-[15px] leading-relaxed outline-none focus:border-blue" />
+          {rules !== defaultRules(t.locale) && (
+            <button type="button" onClick={() => setRules(defaultRules(t.locale))} className="mt-1 text-sm font-semibold text-blue underline">{t.rules.reset}</button>
+          )}
+        </Card>
+      )}
 
       <Card>
         <p className="text-sm font-semibold">{t.org.cover}</p>
         <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label={t.org.cover}>
+          {place?.photoUrl && (
+            <button type="button" role="radio" aria-checked={cover === -1} onClick={() => setCover(-1)}
+              className={`relative aspect-[4/3] overflow-hidden rounded-2xl ring-offset-2 ${cover === -1 ? "ring-4 ring-blue" : ""}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={place.photoUrl} alt="" className="size-full object-cover" />
+              <span className="absolute inset-x-0 bottom-0 bg-ink/60 px-2 py-1 text-[11px] font-semibold text-white">{t.place.courtPhoto}</span>
+              {cover === -1 && <span className="absolute end-2 top-2 grid size-6 place-items-center rounded-full bg-neon text-ink"><Icon name="check" className="size-4" /></span>}
+            </button>
+          )}
           {covers.map((src, i) => (
             <button key={src} type="button" role="radio" aria-checked={cover === i} onClick={() => setCover(i)}
               className={`relative aspect-[4/3] overflow-hidden rounded-2xl ring-offset-2 ${cover === i ? "ring-4 ring-blue" : ""}`}>
@@ -183,9 +237,11 @@ export function CreateForm({ venueDefault, covers }: { venueDefault: string; cov
         <button type="button" onClick={() => setMore(!more)} aria-expanded={more} className="mt-4 text-sm font-semibold text-blue underline">{t.org.more}</button>
         {more && (
           <div className="mt-2 flex flex-col gap-2">
+            {!social && <>
             <label htmlFor="cap" className="text-sm font-semibold">{t.org.teamCap} <bdi dir="ltr" className="text-muted">{teamCap?.toFixed(1) ?? t.org.noCap}</bdi></label>
             <input id="cap" type="range" min={0} max={14} step={0.1} value={teamCap ?? 14} dir="ltr" className="w-full accent-blue"
               onChange={e => { const v = Number(e.target.value); setTeamCap(v >= 14 ? null : v); }} />
+            </>}
             <label htmlFor="prize" className="mt-2 text-sm font-semibold">{t.org.prize}</label>
             <Field><input id="prize" maxLength={120} placeholder={t.org.prizePh} value={prize} onChange={e => setPrize(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3.5 outline-none" /></Field>
           </div>

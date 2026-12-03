@@ -72,7 +72,7 @@ export default async function InvitePage({ params }: Props) {
             <Icon name="check" /> {fill(t.invite.youPlay, { side: mySide })}
           </p>
           <p className="text-sm text-muted">{t.invite.noTyping}</p>
-          <InviteAccept token={code} slug={x.slug} loggedIn={!!me} blocked={blocked} />
+          <InviteAccept token={code} slug={x.slug} loggedIn={!!me} blocked={blocked} rules={x.playType === "competition" && x.rules?.trim() ? x.rules : null} />
         </div>
       </Container>
     </main>

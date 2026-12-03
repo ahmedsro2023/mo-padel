@@ -21,7 +21,7 @@ export function CapacityBar({ value, max, onBlue }: { value: number; max: number
 
 export type IconName =
   | "back" | "copy" | "share" | "wa" | "check" | "pin" | "trophy" | "home" | "user" | "grid" | "plus" | "inbox"
-  | "qr" | "users" | "calendar" | "link" | "x" | "phone" | "chevron" | "ball" | "download";
+  | "qr" | "users" | "calendar" | "link" | "x" | "phone" | "chevron" | "ball" | "download" | "camera" | "rules" | "spark";
 const PATHS: Record<IconName, string> = {
   back: "M15 6l-6 6 6 6",
   chevron: "M9 6l6 6-6 6",
@@ -44,6 +44,9 @@ const PATHS: Record<IconName, string> = {
   phone: "M6 2h12v20H6zM11 18h2",
   ball: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM5.5 5.5c4 3 4 10 0 13M18.5 5.5c-4 3-4 10 0 13",
   download: "M12 3v12M7 10l5 5 5-5M5 21h14",
+  camera: "M4 8h3l2-3h6l2 3h3v12H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z",
+  rules: "M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7",
+  spark: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6",
 };
 export function Icon({ name, className = "size-5" }: { name: IconName; className?: string }) {
   return (

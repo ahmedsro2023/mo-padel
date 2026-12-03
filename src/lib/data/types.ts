@@ -11,6 +11,8 @@ export interface TournamentRecord extends TournamentRow {
 /** What pages need: the record plus the live count of confirmed teams. */
 export interface TournamentView extends TournamentRecord {
   confirmedTeams: number;
+  /** social: players signed up (social tournaments count players, 2 per team place) */
+  confirmedPlayers: number;
 }
 
 export interface TeamView {
@@ -24,5 +26,8 @@ export type SlugLookup =
   | { kind: "moved"; slug: string }
   | { kind: "missing" };
 
-export const placesLeft = (t: Pick<TournamentView, "capacity" | "confirmedTeams">) =>
-  Math.max(0, t.capacity - t.confirmedTeams);
+type Spots = Pick<TournamentView, "capacity" | "confirmedTeams"> & Partial<Pick<TournamentView, "playType" | "confirmedPlayers">>;
+/** Places taken and in total: players for social play, teams for competition. */
+export const filled = (t: Spots) =>
+  t.playType === "social" ? { n: t.confirmedPlayers ?? 0, c: t.capacity * 2 } : { n: t.confirmedTeams, c: t.capacity };
+export const placesLeft = (t: Spots) => { const f = filled(t); return Math.max(0, f.c - f.n); };

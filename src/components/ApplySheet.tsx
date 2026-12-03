@@ -13,9 +13,15 @@ import { Field, Primary } from "./auth/LoginFlow";
 import { LevelPicker, SidePicker } from "./pickers";
 import { Sheet, Steps } from "./Sheet";
 import { Icon, Ltr } from "./ui";
+import { RulesAgree } from "./RulesAgree";
 import { PHONE_FLAG, PHONE_PLACEHOLDER } from "@/lib/region";
 
-export interface SheetTournament { id: string; name: string; levelMin: number; levelMax: number; teamCap: number | null }
+export interface SheetTournament {
+  id: string; name: string; levelMin: number; levelMax: number; teamCap: number | null;
+  playType: "social" | "competition";
+  /** competition rules the player must agree to (null = none) */
+  rules: string | null;
+}
 type Step = "auth" | "mode" | "review" | "done";
 type Mode = ApplyDraft["mode"];
 const r1 = (n: number) => n.toFixed(1);
@@ -31,11 +37,15 @@ export function ApplySheet({ open, onClose, me: initialMe, tournament, channelKe
   const t = useT();
   const router = useRouter();
   const [me, setMe] = useState<ProfileDraft | null>(initialMe);
-  const [step, setStep] = useState<Step>(initialMe ? "mode" : "auth");
+  // social: no choices to make (everyone comes alone), straight to confirm
+  const social = tournament.playType === "social";
+  const afterAuth: Step = social ? "review" : "mode";
+  const [step, setStep] = useState<Step>(initialMe ? afterAuth : "auth");
+  const [agreed, setAgreed] = useState(false);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
-  const [mode, setMode] = useState<Mode | null>(null);
+  const [mode, setMode] = useState<Mode | null>(social ? "solo" : null);
   const [partnerPhone, setPartnerPhone] = useState("");
   const [partnerFound, setPartnerFound] = useState<ProfileDraft | null>(null);
   const [partnerLooked, setPartnerLooked] = useState(false);
@@ -50,6 +60,7 @@ export function ApplySheet({ open, onClose, me: initialMe, tournament, channelKe
     tournamentId: tournament.id,
     mode: mode!,
     channelKey,
+    agreedRules: agreed,
     ...(mode === "phone" ? { partnerPhone, partner: partnerFound ? undefined : { ...partner, name: partner.name.trim() } } : {}),
   });
 
@@ -79,6 +90,7 @@ export function ApplySheet({ open, onClose, me: initialMe, tournament, channelKe
   };
 
   const submit = () => run(async () => {
+    if (tournament.rules && !agreed) return setError(t.apply.err.rules_not_agreed);
     const r = await submitApply(draft());
     if (!r.ok) return setError(t.apply.err[r.error]);
     setInviteUrl(r.inviteUrl);
@@ -86,13 +98,13 @@ export function ApplySheet({ open, onClose, me: initialMe, tournament, channelKe
     router.refresh();
   });
 
-  const flow: Step[] = initialMe ? ["mode", "review"] : ["auth", "mode", "review"];
+  const flow: Step[] = [...(initialMe ? [] : ["auth" as const]), ...(social ? [] : ["mode" as const]), "review"];
   const idx = flow.indexOf(step);
   const err = error && <p role="alert" className="mt-2 text-[13px] font-semibold text-[#c42a43]">{error}</p>;
 
   let body: ReactNode = null;
   if (step === "auth") body = (
-    <AuthFlow onDone={m => { setMe(m); router.refresh(); go("mode"); }} />
+    <AuthFlow onDone={m => { setMe(m); router.refresh(); go(afterAuth); }} />
   );
 
   if (step === "mode") body = (
@@ -156,7 +168,7 @@ export function ApplySheet({ open, onClose, me: initialMe, tournament, channelKe
 
   if (step === "review" && me) {
     const p = partnerFound ?? partner;
-    const partnerLabel = mode === "solo" ? t.apply.partnerSolo : mode === "invite" ? t.apply.partnerByLink : `${p.name} · ${r1(p.rating)}`;
+    const partnerLabel = social ? t.play.mixed : mode === "solo" ? t.apply.partnerSolo : mode === "invite" ? t.apply.partnerByLink : `${p.name} · ${r1(p.rating)}`;
     const range = `${r1(tournament.levelMin)}–${r1(tournament.levelMax)}`;
     body = (
       <div>
@@ -170,7 +182,9 @@ export function ApplySheet({ open, onClose, me: initialMe, tournament, channelKe
             ))}
         </dl>
         <div className="mt-3 flex flex-col gap-2">
-          {warnings.length === 0 ? (
+          {social ? (
+            <p className="flex items-center gap-2 rounded-2xl bg-ok-bg px-3.5 py-3 text-sm text-[#0b5a30]"><Icon name="users" />{t.play.socialNote}</p>
+          ) : warnings.length === 0 ? (
             <p className="flex items-center gap-2 rounded-2xl bg-ok-bg px-3.5 py-3 text-sm text-[#0b5a30]"><Icon name="check" />{t.apply.allGood}</p>
           ) : warnings.map(w => (
             <p key={w} className="rounded-2xl bg-warn-bg px-3.5 py-3 text-sm text-[#6b3d00]">
@@ -178,9 +192,10 @@ export function ApplySheet({ open, onClose, me: initialMe, tournament, channelKe
             </p>
           ))}
         </div>
+        {tournament.rules && <RulesAgree rules={tournament.rules} checked={agreed} onChange={v => { setAgreed(v); setError(null); }} />}
         {err}
-        <Primary type="button" pending={pending} onClick={submit}>{t.apply.submit}</Primary>
-        <button type="button" onClick={() => go("mode")} className="btn btn-ghost btn-sm mt-2 w-full">{t.apply.back}</button>
+        <Primary type="button" pending={pending} disabled={!!tournament.rules && !agreed} onClick={submit}>{t.apply.submit}</Primary>
+        {!social && <button type="button" onClick={() => go("mode")} className="btn btn-ghost btn-sm mt-2 w-full">{t.apply.back}</button>}
       </div>
     );
   }
@@ -191,8 +206,8 @@ export function ApplySheet({ open, onClose, me: initialMe, tournament, channelKe
       <div>
         <div className="text-center">
           <div className="mx-auto grid size-16 place-items-center rounded-full bg-ok-bg text-ok"><Icon name="check" className="size-7" /></div>
-          <h2 className="mt-3 text-xl font-bold">{fill(t.apply.doneTitle, { name: tournament.name })}</h2>
-          <p className="mt-1 text-sm text-muted">{t.apply.doneSub}</p>
+          <h2 className="mt-3 text-xl font-bold">{fill(social ? t.play.doneTitle : t.apply.doneTitle, { name: tournament.name })}</h2>
+          <p className="mt-1 text-sm text-muted">{social ? t.play.inSub : t.apply.doneSub}</p>
         </div>
         {inviteUrl && (
           <div className="mt-4 rounded-[22px] border border-ink/10 bg-white p-3.5">

@@ -27,13 +27,16 @@ export interface ShareInput {
   levelMax: number;
   capacity: number;
   confirmedTeams: number;
+  playType?: "social" | "competition";
+  confirmedPlayers?: number;
   slug: string;
   channel?: string;
 }
 
 /** The WhatsApp announcement, in the organizer's language. The link goes last so WhatsApp builds the preview from it. */
 export function shareText(t: ShareInput, locale = "ar"): string {
-  const left = Math.max(0, t.capacity - t.confirmedTeams);
+  const social = t.playType === "social";
+  const left = social ? Math.max(0, t.capacity * 2 - (t.confirmedPlayers ?? 0)) : Math.max(0, t.capacity - t.confirmedTeams);
   const url = t.channel ? channelUrl(t.slug, t.channel) : tournamentUrl(t.slug);
   const range = `${r1(t.levelMin)}–${r1(t.levelMax)}`;
   if (locale === "en") {
@@ -42,7 +45,7 @@ export function shareText(t: ShareInput, locale = "ar"): string {
       `🎾 ${t.name}`,
       `🗓️ ${fmtDay(t.startsAt, "en")} at ${fmtTime(t.startsAt, "en")}`,
       `📍 ${t.venue}`,
-      `Level ${range} · ${t.capacity} teams · ${places}`,
+      social ? `Social play · any level · come alone · ${places}` : `Level ${range} · ${t.capacity} teams · ${places}`,
       "Sign up here 👇",
       url,
     ].join("\n");
@@ -52,7 +55,7 @@ export function shareText(t: ShareInput, locale = "ar"): string {
     `🎾 ${t.name}`,
     `🗓️ ${fmtDay(t.startsAt)} الساعة ${fmtTime(t.startsAt)}`,
     `📍 ${t.venue}`,
-    `مستوى ${range} · ${t.capacity} فريق · ${places}`,
+    social ? `لعب اجتماعي · أي مستوى · تعالى لوحدك · ${places}` : `مستوى ${range} · ${t.capacity} فريق · ${places}`,
     "سجّل من هنا 👇",
     url,
   ].join("\n");

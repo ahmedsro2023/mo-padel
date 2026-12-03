@@ -36,3 +36,17 @@ export async function ExampleNote({ kind }: { kind: "tournament" | "match" }) {
   const t = await getT();
   return <p className="rounded-2xl bg-ink px-4 py-3 text-sm font-semibold text-white"><span className="text-neon">{t.example.tag}:</span> {t.example[kind]}</p>;
 }
+
+/** Social or Competition, so players know at a glance whether levels and rules apply. */
+export async function PlayTypeTag({ type, onDark }: { type: "social" | "competition"; onDark?: boolean }) {
+  const t = await getT();
+  const social = type === "social";
+  const cls = social
+    ? onDark ? "bg-[#2fd27a] text-ink" : "bg-ok-bg text-[#0b5a30]"
+    : onDark ? "bg-white/20 text-white backdrop-blur-md" : "bg-blue/10 text-blue";
+  return (
+    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-extrabold ${cls}`}>
+      {social ? t.play.socialBadge : t.play.competitionBadge}
+    </span>
+  );
+}

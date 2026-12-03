@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { filled, spotsText } from "@/components/spots";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -102,8 +103,8 @@ export default async function ManagePage({ params, searchParams }: Props) {
           <section>
             <h2 className="mb-3 text-xl font-bold">{t.org.tabTeams}</h2>
             <div className="glass rounded-[26px] p-4">
-              <CapacityBar value={x.confirmedTeams} max={x.capacity} />
-              <p className="mt-1.5 text-sm text-muted">{fill(t.site.teams, { n: x.confirmedTeams, c: x.capacity })}</p>
+              <CapacityBar value={filled(x).n} max={filled(x).c} />
+              <p className="mt-1.5 text-sm text-muted">{spotsText(t, x)}</p>
               {teams.length === 0 ? <p className="mt-3 text-sm text-muted">{t.org.noTeams}</p> : (
                 <ul className="mt-2 grid sm:grid-cols-2 sm:gap-x-6">
                   {teams.map(tm => (

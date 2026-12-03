@@ -5,6 +5,7 @@ import { Container } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { currentOrganizer } from "@/lib/auth/current";
 import { COVER_CHOICES } from "@/lib/data/photos";
+import { listVenues } from "@/lib/data/venues";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -19,7 +20,7 @@ export default async function NewTournamentPage() {
     <main>
       <Container className="mt-6 max-w-3xl">
         <h1 className="mb-5 text-3xl font-extrabold">{t.org.newTitle}</h1>
-        <CreateForm venueDefault={org.organizer.club} covers={COVER_CHOICES} />
+        <CreateForm venues={await listVenues(org.player.id)} covers={COVER_CHOICES} />
       </Container>
     </main>
   );

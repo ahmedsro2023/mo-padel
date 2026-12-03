@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { filled, spotsText } from "@/components/spots";
 import Link from "next/link";
 import { fill } from "@/i18n";
 import { getT } from "@/i18n/server";
@@ -7,7 +8,7 @@ import { placesLeft, type TournamentView } from "@/lib/data/types";
 import { levelGroup } from "@/lib/levels";
 import { dayOfMonth, fmtDay, fmtTime, r1, shortMonth } from "./format";
 import {CapacityBar, Icon, Ltr } from "./ui";
-import { ExampleTag, StatusPill } from "./StatusPill";
+import { ExampleTag, PlayTypeTag, StatusPill } from "./StatusPill";
 
 const levelRange = (x: TournamentView) => `${r1(x.levelMin)}–${r1(x.levelMax)}`;
 
@@ -32,7 +33,7 @@ export async function TournamentCard({ tournament: x }: { tournament: Tournament
           className="object-cover transition-transform duration-500 group-hover:scale-105" />
         <div className="absolute inset-0 bg-gradient-to-t from-deep/70 via-transparent to-transparent" />
         <div className="absolute inset-x-3 top-3 flex items-start justify-between">
-          <div className="flex flex-wrap gap-1.5"><StatusPill status={x.status} full={left === 0} onDark />{x.example && <ExampleTag onDark />}</div>
+          <div className="flex flex-wrap gap-1.5"><StatusPill status={x.status} full={left === 0} onDark /><PlayTypeTag type={x.playType} onDark />{x.example && <ExampleTag onDark />}</div>
           <DateTile d={x.startsAt} />
         </div>
         <p className="absolute bottom-3 start-3 flex items-center gap-1 text-sm font-semibold text-white">
@@ -42,14 +43,16 @@ export async function TournamentCard({ tournament: x }: { tournament: Tournament
       <div className="flex flex-1 flex-col gap-2 p-4">
         <h3 className="text-lg leading-snug font-bold">{x.name}</h3>
         <div className="flex flex-wrap gap-1.5 text-xs font-bold">
-          <span className="rounded-full bg-[#e6ecff] px-2.5 py-1 text-blue"><Ltr>{levelRange(x)}</Ltr> · {t.levels[levelGroup(x.levelMin)]!.name}</span>
+          {x.playType === "social"
+            ? <span className="rounded-full bg-ok-bg px-2.5 py-1 text-[#0b5a30]">{t.play.anyLevel}</span>
+            : <span className="rounded-full bg-[#e6ecff] px-2.5 py-1 text-blue"><Ltr>{levelRange(x)}</Ltr> · {t.levels[levelGroup(x.levelMin)]!.name}</span>}
           {x.teamCap && <span className="rounded-full bg-ink/5 px-2.5 py-1 text-muted">{t.t.teamCap} <Ltr>{r1(x.teamCap)}</Ltr></span>}
         </div>
         {x.prize && <p className="text-sm text-muted"><Icon name="trophy" className="inline size-4 align-[-3px] text-blue" /> {x.prize}</p>}
         <div className="mt-auto pt-2">
-          <CapacityBar value={x.confirmedTeams} max={x.capacity} />
+          <CapacityBar value={filled(x).n} max={filled(x).c} />
           <p className="mt-1.5 flex justify-between text-[13px] text-muted">
-            <span>{fill(t.site.teams, { n: x.confirmedTeams, c: x.capacity })}</span>
+            <span>{spotsText(t, x)}</span>
             <span className="font-semibold text-ink">
               {x.status === "closed" ? x.champion : x.status === "running" ? t.t.running : left > 0 ? <><Ltr>{left}</Ltr> {t.t.placesLeft}</> : t.status.full}
             </span>
@@ -71,17 +74,17 @@ export async function PosterCard({ tournament: x }: { tournament: TournamentView
         className="object-cover transition-transform duration-700 group-hover:scale-105" />
       <div className="absolute inset-0 bg-gradient-to-t from-deep via-deep/40 to-transparent" />
       <div className="absolute inset-x-4 top-4 flex items-start justify-between">
-        <div className="flex flex-wrap gap-1.5"><StatusPill status={x.status} full={left === 0} onDark />{x.example && <ExampleTag onDark />}</div>
+        <div className="flex flex-wrap gap-1.5"><StatusPill status={x.status} full={left === 0} onDark /><PlayTypeTag type={x.playType} onDark />{x.example && <ExampleTag onDark />}</div>
         <DateTile d={x.startsAt} />
       </div>
       <div className="relative p-5">
         {x.prize && <p className="mb-2 inline-block rounded-full bg-neon px-3 py-1 text-xs font-extrabold text-ink">{x.prize}</p>}
         <h3 className="font-display text-2xl leading-tight font-extrabold">{x.name}</h3>
         <p className="mt-1 text-sm text-white/80">{fmtDay(x.startsAt, t.locale)} · <Ltr>{fmtTime(x.startsAt, t.locale)}</Ltr></p>
-        <p className="text-sm text-white/80">{x.venue} · <Ltr>{levelRange(x)}</Ltr></p>
-        <div className="mt-3"><CapacityBar value={x.confirmedTeams} max={x.capacity} onBlue /></div>
+        <p className="text-sm text-white/80">{x.venue} · {x.playType === "social" ? t.play.anyLevel : <Ltr>{levelRange(x)}</Ltr>}</p>
+        <div className="mt-3"><CapacityBar value={filled(x).n} max={filled(x).c} onBlue /></div>
         <p className="mt-1.5 text-[13px] text-white/80">
-          {x.status === "open" ? (left > 0 ? <><Ltr>{left}</Ltr> {t.t.placesLeft}</> : t.status.full) : fill(t.site.teams, { n: x.confirmedTeams, c: x.capacity })}
+          {x.status === "open" ? (left > 0 ? <><Ltr>{left}</Ltr> {t.t.placesLeft}</> : t.status.full) : spotsText(t, x)}
         </p>
       </div>
     </Link>

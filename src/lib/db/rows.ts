@@ -15,6 +15,7 @@ export const fromPlayer = (p: Player): typeof s.players.$inferInsert => ({
 export const toApplyTournament = (r: typeof s.tournaments.$inferSelect): ApplyTournament => ({
   id: r.id, slug: r.slug, name: r.name, status: r.status, startsAt: r.startsAt, levelMin: r.levelMin, levelMax: r.levelMax,
   teamCap: r.teamCap, capacity: r.capacity, approvalMode: r.approvalMode, baseTeams: r.offlineTeams,
+  playType: r.playType, rules: r.rules,
 });
 
 export const toRegistration = (r: typeof s.registrations.$inferSelect): Registration => ({ ...r });

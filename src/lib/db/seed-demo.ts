@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { apply, decide, upsertProfile } from "@/lib/apply/service";
 import { createStore } from "@/lib/apply/store";
 import {
-  DEMO_ORGANIZER, SEED_APPLICATIONS, SEED_CHANNELS, SEED_MATCHES, SEED_SLUG_HISTORY, SEED_TEAMS, seedTournaments,
+  DEMO_ORGANIZER, SEED_APPLICATIONS, SEED_CHANNELS, SEED_MATCHES, SEED_SLUG_HISTORY, SEED_TEAMS, SEED_VENUES, seedTournaments,
   type SeedPlayer,
 } from "@/lib/data/seed";
 import { createMatch, joinMatch, type MatchStore, type OpenMatch } from "@/lib/matches/service";
@@ -61,8 +61,13 @@ export async function insertExamples(db: DB): Promise<boolean> {
   for (const [tid, teams] of Object.entries(SEED_TEAMS)) {
     for (const [right, left] of teams) {
       const a = player(right);
-      player(left);
-      const r = apply(st, a.id, { tournamentId: tid, mode: "phone", partnerPhone: left[0] });
+      const b = player(left);
+      if (st.tournaments.get(tid)?.playType === "social") {
+        // social: everyone signs up alone
+        for (const x of [a, b]) apply(st, x.id, { tournamentId: tid, mode: "solo" });
+        continue;
+      }
+      const r = apply(st, a.id, { tournamentId: tid, mode: "phone", partnerPhone: left[0], agreedRules: true });
       if (!r.ok) continue;
       for (const e of [...st.entries.values()].filter(x => x.registrationId === r.registrationId && x.status === "pending")) {
         decide(st, DEMO_ORGANIZER.id, e.id, true);
@@ -71,8 +76,8 @@ export async function insertExamples(db: DB): Promise<boolean> {
   }
   for (const a of SEED_APPLICATIONS) {
     const pl = player(a.a);
-    if (a.b) { player(a.b); apply(st, pl.id, { tournamentId: a.tournamentId, mode: "phone", partnerPhone: a.b[0] }); }
-    else apply(st, pl.id, { tournamentId: a.tournamentId, mode: "solo" });
+    if (a.b) { player(a.b); apply(st, pl.id, { tournamentId: a.tournamentId, mode: "phone", partnerPhone: a.b[0], agreedRules: true }); }
+    else apply(st, pl.id, { tournamentId: a.tournamentId, mode: "solo", agreedRules: true });
   }
 
   const ms: MatchStore = { players: st.players, id: randomUUID, now: () => new Date(), matches: new Map<string, OpenMatch>() };
@@ -95,6 +100,10 @@ export async function insertExamples(db: DB): Promise<boolean> {
       playerId: DEMO_ORGANIZER.id, club: DEMO_ORGANIZER.club, email: DEMO_ORGANIZER.email,
       passwordHash: process.env.DEMO_ORG_PASSWORD_HASH || null, approvedAt: new Date(),
     }).onConflictDoNothing();
+    // the organizer's saved places stay when examples are removed, so they may already be there
+    await q.insert(s.venues).values(SEED_VENUES.map(v => ({
+      id: v.id, organizerId: DEMO_ORGANIZER.id, name: v.name, area: v.area, mapUrl: v.mapUrl,
+    }))).onConflictDoNothing();
     await q.insert(s.tournaments).values(tournaments);
     await q.insert(s.tournamentOrganizers).values(tournaments.map(t => ({ tournamentId: t.id, playerId: DEMO_ORGANIZER.id, role: "full" as const })));
     await q.insert(s.slugHistory).values(Object.entries(SEED_SLUG_HISTORY).map(([oldSlug, slug]) => ({

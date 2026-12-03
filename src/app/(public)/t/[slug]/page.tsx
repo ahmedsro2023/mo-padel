@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { filled, spotsText } from "@/components/spots";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -15,6 +16,8 @@ import { currentPlayer } from "@/lib/auth/current";
 import { readTournament } from "@/lib/db/uow";
 import { PHOTOS } from "@/lib/data/photos";
 import { findBySlug, listTeams } from "@/lib/data/tournaments";
+import { venueById } from "@/lib/data/venues";
+import { PlayTypeTag } from "@/components/StatusPill";
 import { placesLeft, type TournamentView } from "@/lib/data/types";
 import { levelGroup } from "@/lib/levels";
 import { inviteUrl, shareText, tournamentUrl } from "@/lib/links/share";
@@ -35,13 +38,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (r.kind !== "found") return {};
   const x = r.tournament;
   const left = placesLeft(x);
-  const description = `${fmtDay(x.startsAt, t.locale)} · ${x.venue} · ${t.t.level} ${r1(x.levelMin)}–${r1(x.levelMax)} · ${
+  const level = x.playType === "social" ? `${t.play.socialBadge} · ${t.play.anyLevel}` : `${t.t.level} ${r1(x.levelMin)}–${r1(x.levelMax)}`;
+  const description = `${fmtDay(x.startsAt, t.locale)} · ${x.venue} · ${level} · ${
     left > 0 ? `${left} ${t.t.placesLeft}` : t.status.full}`;
   return {
     title: x.name,
     description,
     alternates: { canonical: `/t/${x.slug}` },
-    openGraph: { title: x.name, description, url: `/t/${x.slug}`, type: "website", locale: "ar_EG", images: x.coverUrl ? [x.coverUrl] : [] },
+    openGraph: { title: x.name, description, url: `/t/${x.slug}`, type: "website", locale: t.locale === "ar" ? "ar_AE" : "en_AE", images: x.coverUrl ? [x.coverUrl] : [] },
   };
 }
 
@@ -49,16 +53,20 @@ export default async function TournamentPage({ params, searchParams }: Props) {
   const t = await getT();
   const x = await load((await params).slug);
   const via = (await searchParams).via ?? null;
-  const [teams, me] = await Promise.all([listTeams(x.id), currentPlayer()]);
+  const [teams, me, place] = await Promise.all([listTeams(x.id), currentPlayer(), venueById(x.venueId)]);
+  const social = x.playType === "social";
+  const rules = !social && x.rules?.trim() ? x.rules.trim() : null;
+  const f = filled(x);
   const status = me ? await readTournament(x.id, { players: [me.id] }, st => myStatus(st, me.id, x.id)) : null;
   const left = placesLeft(x);
   const url = tournamentUrl(x.slug);
   const text = shareText({ ...x, channel: undefined }, t.locale);
+  const mapUrl = place?.mapUrl ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${x.venue} Dubai`)}`;
 
   const details: [string, React.ReactNode][] = [
     [t.t.format, t.format[x.format]],
     [t.t.match, t.matchFormat[x.matchFormat]],
-    [t.t.teamCap, x.teamCap ? <Ltr key="c">{r1(x.teamCap)}</Ltr> : t.t.none],
+    ...(social ? [] : [[t.t.teamCap, x.teamCap ? <Ltr key="c">{r1(x.teamCap)}</Ltr> : t.t.none] as [string, React.ReactNode]]),
     [t.t.prize, x.prize ?? t.t.tba],
     [t.t.organizer, x.organizerName],
   ];
@@ -77,7 +85,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
             <ShareActions url={url} text={text} dark />
           </div>
           <div className="mt-10 md:mt-16">
-            <div className="flex flex-wrap gap-1.5"><StatusPill status={x.status} full={left === 0} onDark />{x.example && <ExampleTag onDark />}</div>
+            <div className="flex flex-wrap gap-1.5"><StatusPill status={x.status} full={left === 0} onDark /><PlayTypeTag type={x.playType} onDark />{x.example && <ExampleTag onDark />}</div>
             <h1 className="mt-3 max-w-3xl text-4xl leading-tight font-extrabold md:text-6xl">{x.name}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-white/85">
               <span className="flex items-center gap-1.5"><Icon name="calendar" className="size-4" />{fmtDay(x.startsAt, t.locale)} · <Ltr>{fmtTime(x.startsAt, t.locale)}</Ltr></span>
@@ -90,13 +98,21 @@ export default async function TournamentPage({ params, searchParams }: Props) {
       <Container className="relative -mt-6 grid gap-6 md:grid-cols-[1fr_320px] md:items-start">
         <div className="flex min-w-0 flex-col gap-6">
           <dl className="glass grid grid-cols-2 gap-px overflow-hidden rounded-[26px] md:grid-cols-4">
-            <Fact label={t.t.level}><Ltr>{r1(x.levelMin)}–{r1(x.levelMax)}</Ltr><small className="block text-xs font-medium text-muted">{t.levels[levelGroup(x.levelMin)]!.name}</small></Fact>
-            <Fact label={t.t.teams}><Ltr>{x.confirmedTeams} / {x.capacity}</Ltr><div className="mt-1.5"><CapacityBar value={x.confirmedTeams} max={x.capacity} /></div></Fact>
+            {social
+              ? <Fact label={t.t.level}>{t.play.anyLevel}<small className="block text-xs font-medium text-muted">{t.play.socialBadge}</small></Fact>
+              : <Fact label={t.t.level}><Ltr>{r1(x.levelMin)}–{r1(x.levelMax)}</Ltr><small className="block text-xs font-medium text-muted">{t.levels[levelGroup(x.levelMin)]!.name}</small></Fact>}
+            <Fact label={social ? t.play.players : t.t.teams}><Ltr>{f.n} / {f.c}</Ltr><div className="mt-1.5"><CapacityBar value={f.n} max={f.c} /></div></Fact>
             <Fact label={t.t.format}>{t.format[x.format]}</Fact>
             <Fact label={t.site.prize}>{x.prize ?? t.t.tba}</Fact>
           </dl>
 
           {x.example && <ExampleNote kind="tournament" />}
+
+          {social && (
+            <p className="flex items-center gap-3 rounded-[22px] bg-ok-bg px-4 py-3.5 text-sm font-semibold text-[#0b5a30]">
+              <Icon name="users" className="size-5" /> {t.play.socialNote}
+            </p>
+          )}
 
           {status && me && (
             <StatusCard status={status} tournament={{ id: x.id, name: x.name }} meName={me.name}
@@ -126,8 +142,31 @@ export default async function TournamentPage({ params, searchParams }: Props) {
                 ))}
               </ul>
               {x.confirmedTeams > teams.length && (
-                <p className="mt-2 text-center text-sm text-muted">{fill(t.site.teams, { n: x.confirmedTeams, c: x.capacity })}</p>
+                <p className="mt-2 text-center text-sm text-muted">{spotsText(t, x)}</p>
               )}
+            </section>
+          )}
+
+          <section>
+            <h2 className="mb-3 text-xl font-bold">{t.place.title}</h2>
+            <div className="glass overflow-hidden rounded-[26px] sm:flex">
+              {place?.photoUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={place.photoUrl} alt={`${t.place.courtPhoto}: ${place.name}`} loading="lazy"
+                  className="aspect-[16/9] w-full object-cover sm:aspect-auto sm:w-64" />
+              )}
+              <div className="flex flex-1 flex-col justify-center gap-1 p-5">
+                <p className="flex items-center gap-2 text-lg font-bold"><Icon name="pin" className="size-5 text-blue" /> {place?.name ?? x.venue}</p>
+                {place?.area && <p className="text-sm text-muted">{place.area} · {t.place.city}</p>}
+                <a href={mapUrl} target="_blank" rel="noopener" className="btn btn-ghost btn-sm mt-2 self-start">{t.place.openMap}</a>
+              </div>
+            </div>
+          </section>
+
+          {rules && (
+            <section id="rules">
+              <h2 className="mb-3 flex items-center gap-2 text-xl font-bold"><Icon name="rules" className="size-5" /> {t.rules.title}</h2>
+              <div className="glass rounded-[26px] p-5 text-[15px] leading-relaxed whitespace-pre-line">{rules}</div>
             </section>
           )}
 
@@ -146,7 +185,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
 
         <aside className="md:sticky md:top-24">
           <TournamentActions
-            tournament={{ id: x.id, name: x.name, levelMin: x.levelMin, levelMax: x.levelMax, teamCap: x.teamCap }}
+            tournament={{ id: x.id, name: x.name, levelMin: x.levelMin, levelMax: x.levelMax, teamCap: x.teamCap, playType: x.playType, rules }}
             me={me ? { name: me.name, rating: me.rating, side: me.side } : null}
             canApply={x.status === "open" && !x.example} applied={!!status && status.entryStatus !== "rejected"}
             placesLeft={left} url={url} text={text} channelKey={via} />

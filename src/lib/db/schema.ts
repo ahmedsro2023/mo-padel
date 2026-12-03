@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
-  boolean, index, integer, jsonb, numeric, pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid,
+  customType, boolean, index, integer, jsonb, numeric, pgEnum, pgTable, smallint, text, timestamp, uniqueIndex, uuid,
 } from "drizzle-orm/pg-core";
 
 const id = () => uuid("id").primaryKey().default(sql`gen_random_uuid()`);
@@ -17,6 +17,10 @@ export const teamStatus = pgEnum("team_status", ["in", "waitlist"]);
 export const resultType = pgEnum("result_type", ["played", "walkover", "retired"]);
 export const inviteKind = pgEnum("invite_kind", ["partner", "coorg", "scorer"]);
 export const orgRole = pgEnum("org_role", ["full", "scorer"]);
+/** social: any level, players sign up alone and are accepted at once. competition: levels, approvals, rules. */
+export const playType = pgEnum("play_type", ["social", "competition"]);
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
 export const players = pgTable("players", {
   id: id(),
@@ -66,6 +70,10 @@ export const tournaments = pgTable("tournaments", {
   /** teams the organizer registered outside the app */
   offlineTeams: smallint("offline_teams").notNull().default(0),
   champion: text("champion"),
+  playType: playType("play_type").notNull().default("competition"),
+  /** competition only: shown on the page; players agree to them when signing up */
+  rules: text("rules"),
+  venueId: uuid("venue_id").references(() => venues.id),
   /** demo content: shown with an "Example" tag, can't be applied to; hidden when SHOW_EXAMPLES=0 */
   example: boolean("example").notNull().default(false),
   createdAt: createdAt(),
@@ -113,12 +121,37 @@ export const linkEvents = pgTable("link_events", {
   createdAt: createdAt(),
 }, t => [index("link_events_tournament_idx").on(t.tournamentId, t.kind)]);
 
+/** An organizer's saved places, offered again every time they create a tournament. */
+export const venues = pgTable("venues", {
+  id: id(),
+  organizerId: uuid("organizer_id").notNull().references(() => players.id),
+  name: text("name").notNull(),
+  area: text("area").notNull().default(""),
+  /** Google Maps (or any https) link to the place */
+  mapUrl: text("map_url"),
+  photoId: uuid("photo_id").references(() => venuePhotos.id),
+  createdAt: createdAt(),
+}, t => [uniqueIndex("venues_org_name_idx").on(t.organizerId, t.name)]);
+
+/** Court photos, resized in the browser before upload and served from /api/venue-photo/:id. */
+export const venuePhotos = pgTable("venue_photos", {
+  id: id(),
+  organizerId: uuid("organizer_id").notNull().references(() => players.id),
+  mime: text("mime").notNull(),
+  data: bytea("data").notNull(),
+  width: smallint("width").notNull(),
+  height: smallint("height").notNull(),
+  createdAt: createdAt(),
+});
+
 export const registrations = pgTable("registrations", {
   id: id(),
   tournamentId: uuid("tournament_id").notNull().references(() => tournaments.id),
   type: registrationType("type").notNull(),
   createdBy: uuid("created_by").notNull().references(() => players.id),
   channelKey: text("channel_key"),
+  /** competition: when the player agreed to the organizer's rules */
+  agreedRulesAt: timestamp("agreed_rules_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
 
