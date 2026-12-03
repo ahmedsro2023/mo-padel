@@ -12,6 +12,7 @@ export async function SiteHeader() {
   const links = [
     { href: "/", label: t.site.navHome },
     { href: "/tournaments", label: t.site.navTournaments },
+    { href: "/matches", label: t.matches.nav },
     ...(me ? [{ href: "/me", label: t.site.navMine }] : []),
     org ? { href: "/org", label: t.site.navDashboard } : { href: "/#organizers", label: t.site.navOrganizers },
   ];
@@ -40,7 +41,7 @@ export async function SiteHeader() {
                 <Link href="/login" aria-label={t.site.loginPlayer} className="btn btn-ghost grid size-10 place-items-center !p-0 sm:hidden">
                   <Icon name="user" />
                 </Link>
-                <Link href="/org/login" className="btn btn-neon btn-sm">{t.site.startOrganizer}</Link>
+                <Link href="/org/login" className="btn btn-neon btn-sm whitespace-nowrap max-sm:!px-3 max-sm:text-[13px]">{t.site.startOrganizer}</Link>
               </>
             )}
           </div>

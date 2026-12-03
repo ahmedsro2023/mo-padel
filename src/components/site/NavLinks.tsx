@@ -29,8 +29,9 @@ export function MobileTabBar({ loggedIn, organizer }: { loggedIn: boolean; organ
   const tabs: { href: string; label: string; icon: IconName }[] = [
     { href: "/", label: t.site.navHome, icon: "home" },
     { href: "/tournaments", label: t.site.navTournaments, icon: "trophy" },
+    { href: "/matches", label: t.matches.nav, icon: "ball" },
     { href: loggedIn ? "/me" : "/login", label: t.site.navMine, icon: "user" },
-    organizer ? { href: "/org", label: t.site.navDashboard, icon: "grid" } : { href: "/org/login", label: t.site.navOrganizers, icon: "grid" },
+    ...(organizer ? [{ href: "/org", label: t.site.navDashboard, icon: "grid" as IconName }] : []),
   ];
   // the tournament page and the sign-up sheet use the bottom zone for their own action bar
   if (path.startsWith("/t/") || path === "/org/new") return null;
@@ -39,7 +40,7 @@ export function MobileTabBar({ loggedIn, organizer }: { loggedIn: boolean; organ
       <div className="glass-dark mx-auto flex max-w-[480px] rounded-full p-1.5">
         {tabs.map(tab => (
           <Link key={tab.href} href={tab.href} aria-current={isActive(path, tab.href) ? "page" : undefined}
-            className="flex flex-1 flex-col items-center gap-0.5 rounded-full px-1 py-1.5 text-[11px] font-semibold text-white/65 aria-[current=page]:bg-neon aria-[current=page]:text-ink">
+            className="flex min-w-0 flex-1 flex-col items-center gap-0.5 truncate rounded-full px-1 py-1.5 text-[11px] leading-tight font-semibold text-white/65 aria-[current=page]:bg-neon aria-[current=page]:text-ink">
             <Icon name={tab.icon} className="size-5" />
             {tab.label}
           </Link>

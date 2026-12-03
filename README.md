@@ -1,36 +1,29 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Mo Padel
 
-## Getting Started
+Padel tournaments and open matches for Egypt. Next.js 15 · TypeScript · Tailwind · Drizzle · Supabase (Postgres).
 
-First, run the development server:
+- Spec: [CLAUDE.md](CLAUDE.md) · Phases: [ROADMAP.md](ROADMAP.md) · Clickable prototype: `prototype/index.html`
+- English by default, Arabic with the header toggle.
+
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+pnpm dev          # http://localhost:3000
+pnpm test         # engine, links, apply, matches
+pnpm lint && pnpm build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Without a database the app runs on an in-memory store with example data (resets on restart).
+Login codes show on screen in this mode.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Demo organizer: log in at `/org/login` with `01000000000`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Put it online (Phase 1)
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. **Supabase**: create a project (region: Frankfurt is closest to Egypt).
+   Copy the *Transaction pooler* connection string into `DATABASE_URL` in `.env.local` (see `.env.example`).
+2. **Create the tables**: `pnpm drizzle-kit migrate` (runs `drizzle/*.sql`).
+3. **Vercel**: import this GitHub repo, add `DATABASE_URL` and `AUTH_SECRET` as environment variables, deploy.
+   Supabase hosts the database; Vercel hosts the website.
+4. Switch the data layer from the in-memory store to Postgres (ROADMAP Phase 1).

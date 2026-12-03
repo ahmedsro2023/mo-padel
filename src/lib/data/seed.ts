@@ -71,6 +71,19 @@ export const SEED_TEAMS: Record<string, TeamView[]> = {
   ],
 };
 
+type P = [phone: string, name: string, rating: number, side: "right" | "left" | "both"];
+/** Example open matches; times are set relative to server start. */
+export const SEED_MATCHES: { venue: string; court: string; inHours: number; band: [number, number]; players: P[] }[] = [
+  { venue: "Padel Hub, New Cairo", court: "3", inHours: 5, band: [3.0, 3.9],
+    players: [["+201200000001", "Karim Adel", 3.6, "right"], ["+201200000002", "Omar Sherif", 3.2, "left"], ["+201200000003", "Youssef Gamal", 3.5, "right"]] },
+  { venue: "Zayed Padel Club", court: "1", inHours: 7, band: [2.0, 2.9],
+    players: [["+201200000004", "Nour Hany", 2.4, "left"]] },
+  { venue: "Madinaty Clubhouse", court: "5", inHours: 9, band: [0, 7],
+    players: [["+201200000005", "Mazen Fawzy", 4.1, "both"], ["+201200000006", "Hossam Ali", 3.8, "right"]] },
+  { venue: "Maadi Padel Club", court: "2", inHours: 26, band: [4.0, 4.9],
+    players: [["+201200000007", "Ziad Morad", 4.4, "right"], ["+201200000008", "Sherif Hamdy", 4.6, "left"]] },
+];
+
 /** Applications waiting in the demo organizer's inbox. */
 export const SEED_APPLICATIONS: { tournamentId: string; a: [string, string, number, "right" | "left" | "both"]; b?: [string, string, number, "right" | "left" | "both"] }[] = [
   { tournamentId: "6d0c6b7a-1f2e-4b3c-9a8d-000000000001", a: ["+201100000001", "محمد رأفت", 3.4, "right"], b: ["+201100000002", "عمر الشريف", 3.6, "left"] },
