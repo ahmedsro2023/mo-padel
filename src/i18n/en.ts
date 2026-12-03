@@ -25,6 +25,7 @@ export const en: Dict = {
     copy: "Copy link", copied: "Link copied", whatsapp: "Send on WhatsApp", share: "Share tournament",
     copyFallback: "Select the link and copy it",
   },
+  notFound: { title: "This link doesn't work", sub: "The tournament may have been removed, or the link has a typo. Ask the organizer to send it again.", cta: "See all tournaments" },
   back: "Back",
   levels: [
     { name: "Total beginner", desc: "Learning the rules, grip and walls" },

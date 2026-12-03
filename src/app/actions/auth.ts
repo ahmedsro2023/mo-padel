@@ -1,8 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getStore } from "@/lib/apply/dev-store";
-import { findPlayerByPhone, upsertProfile } from "@/lib/apply/service";
+import { upsertProfile } from "@/lib/apply/service";
+import { deleteOtp, getOtp, playerByPhone, saveOtp } from "@/lib/db/repo";
+import { writePlayers } from "@/lib/db/uow";
 import { checkOtp, issueOtp } from "@/lib/auth/otp";
 import { currentPlayer, endSession, markPhoneVerified, startSession, verifiedPhone } from "@/lib/auth/current";
 import { exposeDevCode, sendLoginCode } from "@/lib/auth/sender";
@@ -15,10 +16,9 @@ export type RequestCodeResult =
 export async function requestCode(rawPhone: string): Promise<RequestCodeResult> {
   const phone = normalizePhone(rawPhone);
   if (!phone) return { ok: false, error: "phone_invalid" };
-  const s = getStore();
-  const r = issueOtp(phone, Date.now(), s.otps.get(phone));
+  const r = issueOtp(phone, Date.now(), await getOtp(phone));
   if (!r.ok) return { ok: false, error: "cooldown", retryInSec: Math.ceil(r.retryInMs / 1000) };
-  s.otps.set(phone, r.record);
+  await saveOtp(r.record);
   await sendLoginCode(phone, r.code);
   return { ok: true, phone, ...(exposeDevCode() ? { devCode: r.code } : {}) };
 }
@@ -31,15 +31,14 @@ export type VerifyResult =
 
 /** Known, claimed player → logged in. New phone or shadow account → profile step next. */
 export async function verifyCode(phone: string, code: string): Promise<VerifyResult> {
-  const s = getStore();
-  const rec = s.otps.get(phone);
+  const rec = await getOtp(phone);
   const r = checkOtp(rec, phone, code.trim(), Date.now());
   if (!r.ok) {
-    if (r.error === "wrong" && rec) rec.attempts++;
+    if (r.error === "wrong" && rec) await saveOtp({ ...rec, attempts: rec.attempts + 1 });
     return r.error === "wrong" ? { ok: false, error: "wrong", attemptsLeft: r.attemptsLeft } : { ok: false, error: r.error };
   }
-  s.otps.delete(phone);
-  const p = findPlayerByPhone(s, phone);
+  await deleteOtp(phone);
+  const p = await playerByPhone(phone);
   if (p?.claimedAt) {
     await startSession(p.id);
     revalidatePath("/", "layout");
@@ -57,7 +56,7 @@ export async function saveProfile(input: ProfileDraft): Promise<SaveProfileResul
   const me = await currentPlayer();
   const phone = me?.phone ?? (await verifiedPhone());
   if (!phone) return { ok: false, error: "not_verified" };
-  const p = upsertProfile(getStore(), phone, parsed.data, { claim: true });
+  const p = await writePlayers({ phones: [phone] }, st => upsertProfile(st, phone, parsed.data, { claim: true }));
   await startSession(p.id);
   revalidatePath("/", "layout");
   return { ok: true, me: { name: p.name, rating: p.rating, side: p.side } };

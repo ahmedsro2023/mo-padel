@@ -2,11 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getMatchStore } from "@/lib/apply/dev-store";
+import { eq, sql } from "drizzle-orm";
+import * as schema from "@/lib/db/schema";
+import { matchIdForHold, readMatches, writeMatch } from "@/lib/db/uow";
 import { currentPlayer } from "@/lib/auth/current";
 import { bestSeat, joinCheck, partnerSeat, type SeatKey } from "@/lib/matches/engine";
 import { claimHold, createMatch, holdSeat, joinMatch, leaveMatch } from "@/lib/matches/service";
 
+const isId = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
 const names = (ids: (string | null)[]) => ids.filter((x): x is string => !!x);
 
 export type PreviewResult =
@@ -17,7 +20,8 @@ export type PreviewResult =
 export async function previewJoin(matchId: string): Promise<PreviewResult> {
   const me = await currentPlayer();
   if (!me) return { ok: false, error: "login" };
-  const s = getMatchStore();
+  if (!isId(matchId)) return { ok: false, error: "not_found" };
+  const s = await readMatches(eq(schema.openMatches.id, matchId) as ReturnType<typeof sql>, [me.id]);
   const m = s.matches.get(matchId);
   if (!m) return { ok: false, error: "not_found" };
   const p = { id: me.id, rating: me.rating, side: me.side };
@@ -37,7 +41,8 @@ export async function previewJoin(matchId: string): Promise<PreviewResult> {
 export async function joinAction(matchId: string) {
   const me = await currentPlayer();
   if (!me) return { ok: false as const, error: "login" };
-  const r = joinMatch(getMatchStore(), me.id, matchId);
+  if (!isId(matchId)) return { ok: false as const, error: "not_found" };
+  const r = await writeMatch(matchId, [me.id], ms => joinMatch(ms, me.id, matchId));
   revalidatePath("/matches");
   return r;
 }
@@ -45,7 +50,8 @@ export async function joinAction(matchId: string) {
 export async function holdAction(matchId: string) {
   const me = await currentPlayer();
   if (!me) return { ok: false as const, error: "login" };
-  const r = holdSeat(getMatchStore(), me.id, matchId);
+  if (!isId(matchId)) return { ok: false as const, error: "not_found" };
+  const r = await writeMatch(matchId, [me.id], ms => holdSeat(ms, me.id, matchId));
   revalidatePath("/matches");
   return r.ok ? { ok: true as const, token: r.token, expiresAt: r.expiresAt.toISOString() } : r;
 }
@@ -53,7 +59,9 @@ export async function holdAction(matchId: string) {
 export async function claimAction(token: string) {
   const me = await currentPlayer();
   if (!me) return { ok: false as const, error: "login" };
-  const r = claimHold(getMatchStore(), me.id, token);
+  const matchId = await matchIdForHold(token);
+  if (!matchId) return { ok: false as const, error: "invalid" };
+  const r = await writeMatch(matchId, [me.id], ms => claimHold(ms, me.id, token));
   revalidatePath("/matches");
   return r;
 }
@@ -61,7 +69,8 @@ export async function claimAction(token: string) {
 export async function leaveAction(matchId: string) {
   const me = await currentPlayer();
   if (!me) return { ok: false as const, error: "login" };
-  const r = leaveMatch(getMatchStore(), me.id, matchId);
+  if (!isId(matchId)) return { ok: false as const, error: "not_found" };
+  const r = await writeMatch(matchId, [me.id], ms => leaveMatch(ms, me.id, matchId));
   revalidatePath("/matches");
   return r;
 }
@@ -77,9 +86,9 @@ export async function createMatchAction(d: NewMatchDraft): Promise<{ ok: false; 
   if (Number.isNaN(+startsAt)) return { ok: false, error: "past" };
   const lo = Math.max(0, Math.min(7, Math.round(d.levelMin * 10) / 10));
   const hi = Math.max(lo, Math.min(7, Math.round(d.levelMax * 10) / 10));
-  const r = createMatch(getMatchStore(), me.id, {
+  const r = await writeMatch(null, [me.id], ms => createMatch(ms, me.id, {
     venue, court: d.court.trim().slice(0, 12), startsAt, levelMin: lo, levelMax: hi, note: d.note.trim().slice(0, 140), join: d.join,
-  });
+  }));
   if (!r.ok) return r;
   revalidatePath("/matches");
   redirect(`/m/${r.match.code}?new=1`);

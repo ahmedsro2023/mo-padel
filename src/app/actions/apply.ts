@@ -1,10 +1,15 @@
 "use server";
 
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { getStore } from "@/lib/apply/dev-store";
 import { applicationWarnings, type Warning } from "@/lib/apply/rules";
-import { acceptInvite, apply, findPlayerByPhone, withdraw, type ApplyError, type InviteError } from "@/lib/apply/service";
+import { acceptInvite, apply, withdraw, type ApplyError, type InviteError } from "@/lib/apply/service";
 import { currentPlayer } from "@/lib/auth/current";
+import { getDb } from "@/lib/db/client";
+import { playerByPhone } from "@/lib/db/repo";
+import { toApplyTournament } from "@/lib/db/rows";
+import * as s from "@/lib/db/schema";
+import { writeTournament } from "@/lib/db/uow";
 import { inviteUrl } from "@/lib/links/share";
 import { normalizePhone, profileSchema } from "@/lib/validation";
 import type { ProfileDraft } from "./auth";
@@ -16,6 +21,13 @@ export interface ApplyDraft {
   partnerPhone?: string;
   partner?: ProfileDraft;
   channelKey?: string | null;
+}
+
+async function tournamentRow(id: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const db = await getDb();
+  const [t] = await db.select().from(s.tournaments).where(eq(s.tournaments.id, id));
+  return t ?? null;
 }
 
 export type LookupResult =
@@ -30,21 +42,21 @@ export async function lookupPartner(rawPhone: string): Promise<LookupResult> {
   const phone = normalizePhone(rawPhone);
   if (!phone) return { ok: false, error: "phone_invalid" };
   if (phone === me.phone) return { ok: false, error: "self" };
-  const p = findPlayerByPhone(getStore(), phone);
+  const p = await playerByPhone(phone);
   return p ? { ok: true, found: true, name: p.name, rating: p.rating, side: p.side } : { ok: true, found: false };
 }
 
 export async function previewApply(d: ApplyDraft): Promise<Warning[]> {
   const me = await currentPlayer();
-  const t = getStore().tournaments.get(d.tournamentId);
+  const t = await tournamentRow(d.tournamentId);
   if (!me || !t) return [];
   let partner = null;
   if (d.mode === "phone" && d.partnerPhone) {
     const phone = normalizePhone(d.partnerPhone);
-    const found = phone ? findPlayerByPhone(getStore(), phone) : undefined;
+    const found = phone ? await playerByPhone(phone) : null;
     partner = found ?? (d.partner ? { id: "new", ...d.partner } : null);
   }
-  return applicationWarnings(me, partner, t);
+  return applicationWarnings(me, partner, toApplyTournament(t));
 }
 
 export type SubmitResult =
@@ -54,8 +66,7 @@ export type SubmitResult =
 export async function submitApply(d: ApplyDraft): Promise<SubmitResult> {
   const me = await currentPlayer();
   if (!me) return { ok: false, error: "login" };
-  const s = getStore();
-  const t = s.tournaments.get(d.tournamentId);
+  const t = await tournamentRow(d.tournamentId);
   if (!t) return { ok: false, error: "not_open" };
   const channelKey = d.channelKey ? d.channelKey.slice(0, 40) : null;
 
@@ -65,10 +76,13 @@ export async function submitApply(d: ApplyDraft): Promise<SubmitResult> {
     if (!phone) return { ok: false, error: "phone_invalid" };
     const partner = d.partner ? profileSchema.safeParse(d.partner) : null;
     if (partner && !partner.success) return { ok: false, error: "invalid" };
-    r = apply(s, me.id, { tournamentId: t.id, mode: "phone", partnerPhone: phone, partner: partner?.data, channelKey });
+    r = await writeTournament(t.id, { players: [me.id], phones: [phone] },
+      st => apply(st, me.id, { tournamentId: t.id, mode: "phone", partnerPhone: phone, partner: partner?.data, channelKey }));
   } else {
-    r = apply(s, me.id, { tournamentId: t.id, mode: d.mode, channelKey });
+    const mode = d.mode;
+    r = await writeTournament(t.id, { players: [me.id] }, st => apply(st, me.id, { tournamentId: t.id, mode, channelKey }));
   }
+  if (!r) return { ok: false, error: "not_open" };
   if (!r.ok) return r;
   revalidatePath(`/t/${t.slug}`);
   revalidatePath("/me");
@@ -78,22 +92,25 @@ export async function submitApply(d: ApplyDraft): Promise<SubmitResult> {
 export async function withdrawAction(tournamentId: string) {
   const me = await currentPlayer();
   if (!me) return { ok: false as const, error: "login" as const };
-  const s = getStore();
-  const r = withdraw(s, me.id, tournamentId);
-  const t = s.tournaments.get(tournamentId);
-  if (t) revalidatePath(`/t/${t.slug}`);
+  const t = await tournamentRow(tournamentId);
+  if (!t) return { ok: false as const, error: "not_applied" as const };
+  const r = await writeTournament(t.id, { players: [me.id] }, st => withdraw(st, me.id, t.id));
+  revalidatePath(`/t/${t.slug}`);
   revalidatePath("/me");
-  return r;
+  return r ?? { ok: false as const, error: "not_applied" as const };
 }
 
 export async function acceptInviteAction(token: string): Promise<{ ok: true; slug: string } | { ok: false; error: InviteError | "login" }> {
   const me = await currentPlayer();
   if (!me) return { ok: false, error: "login" };
-  const s = getStore();
-  const r = acceptInvite(s, me.id, token);
+  const db = await getDb();
+  const [inv] = await db.select({ tournamentId: s.invites.tournamentId, slug: s.tournaments.slug }).from(s.invites)
+    .innerJoin(s.tournaments, eq(s.tournaments.id, s.invites.tournamentId)).where(eq(s.invites.token, token));
+  if (!inv) return { ok: false, error: "invalid" };
+  const r = await writeTournament(inv.tournamentId, { players: [me.id] }, st => acceptInvite(st, me.id, token));
+  if (!r) return { ok: false, error: "invalid" };
   if (!r.ok) return r;
-  const slug = s.tournaments.get(r.tournamentId)!.slug;
-  revalidatePath(`/t/${slug}`);
+  revalidatePath(`/t/${inv.slug}`);
   revalidatePath("/me");
-  return { ok: true, slug };
+  return { ok: true, slug: inv.slug };
 }

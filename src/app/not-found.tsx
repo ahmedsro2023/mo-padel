@@ -1,11 +1,16 @@
 import Link from "next/link";
+import { Container } from "@/components/ui";
+import { getT } from "@/i18n/server";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const t = await getT();
   return (
-    <main className="glass mt-6 rounded-[22px] p-8 text-center">
-      <h1 className="text-2xl font-extrabold">اللينك ده مش شغال</h1>
-      <p className="mt-2 text-sm text-muted">يمكن البطولة اتمسحت أو اللينك فيه غلطة. اسأل المنظم يبعتهولك تاني.</p>
-      <Link href="/" className="btn btn-ink mt-5">شوف كل البطولات</Link>
-    </main>
+    <Container className="mt-6">
+      <main className="glass rounded-[26px] p-8 text-center">
+        <h1 className="text-2xl font-extrabold">{t.notFound.title}</h1>
+        <p className="mt-2 text-sm text-muted">{t.notFound.sub}</p>
+        <Link href="/tournaments" className="btn btn-ink mt-5">{t.notFound.cta}</Link>
+      </main>
+    </Container>
   );
 }

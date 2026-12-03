@@ -33,6 +33,7 @@ export const players = pgTable("players", {
 
 export const organizers = pgTable("organizers", {
   playerId: uuid("player_id").primaryKey().references(() => players.id),
+  club: text("club").notNull().default(""),
   approvedAt: timestamp("approved_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
@@ -56,6 +57,11 @@ export const tournaments = pgTable("tournaments", {
   prize: text("prize"),
   coverUrl: text("cover_url"),
   status: tournamentStatus("status").notNull().default("draft"),
+  /** main organizer (others in tournament_organizers) */
+  organizerId: uuid("organizer_id").references(() => players.id),
+  /** teams the organizer registered outside the app */
+  offlineTeams: smallint("offline_teams").notNull().default(0),
+  champion: text("champion"),
   createdAt: createdAt(),
 }, t => [index("tournaments_status_starts_idx").on(t.status, t.startsAt)]);
 
@@ -128,6 +134,8 @@ export const entries = pgTable("entries", {
 export const teams = pgTable("teams", {
   id: id(),
   tournamentId: uuid("tournament_id").notNull().references(() => tournaments.id),
+  registrationId: uuid("registration_id").references(() => registrations.id),
+  sideClash: boolean("side_clash").notNull().default(false),
   rightPlayerId: uuid("right_player_id").notNull().references(() => players.id),
   leftPlayerId: uuid("left_player_id").notNull().references(() => players.id),
   status: teamStatus("status").notNull(),
@@ -169,3 +177,33 @@ export const activityLog = pgTable("activity_log", {
   payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
   createdAt: createdAt(),
 }, t => [index("activity_log_tournament_idx").on(t.tournamentId, t.createdAt)]);
+
+/** Login codes: only the hash is stored. One row per phone. */
+export const otpCodes = pgTable("otp_codes", {
+  phone: text("phone").primaryKey(),
+  codeHash: text("code_hash").notNull(),
+  sentAt: timestamp("sent_at", { withTimezone: true }).notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  attempts: smallint("attempts").notNull().default(0),
+});
+
+export type SeatJson =
+  | { kind: "empty" }
+  | { kind: "player"; player: { id: string; rating: number; side: "right" | "left" | "both" } }
+  | { kind: "hold"; byId: string; token: string; expiresAt: string };
+
+/** Open (pickup) matches: four seats kept together, locked per row on change. */
+export const openMatches = pgTable("open_matches", {
+  id: id(),
+  code: text("code").notNull().unique(),
+  createdBy: uuid("created_by").notNull().references(() => players.id),
+  venue: text("venue").notNull(),
+  court: text("court").notNull().default(""),
+  note: text("note").notNull().default(""),
+  startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+  levelMin: numeric("level_min", { precision: 2, scale: 1, mode: "number" }).notNull(),
+  levelMax: numeric("level_max", { precision: 2, scale: 1, mode: "number" }).notNull(),
+  seats: jsonb("seats").$type<Record<"aRight" | "aLeft" | "bRight" | "bLeft", SeatJson>>().notNull(),
+  status: text("status", { enum: ["open", "cancelled"] }).notNull().default("open"),
+  createdAt: createdAt(),
+}, t => [index("open_matches_starts_idx").on(t.status, t.startsAt)]);

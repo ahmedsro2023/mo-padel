@@ -7,8 +7,11 @@ import { TournamentCard } from "@/components/TournamentCard";
 import { Container, Ltr, SectionHead } from "@/components/ui";
 import { fill } from "@/i18n";
 import { getT } from "@/i18n/server";
-import { getStore } from "@/lib/apply/dev-store";
-import { myStatus, myTournamentIds } from "@/lib/apply/service";
+import { and, desc, eq, ne } from "drizzle-orm";
+import { myStatus } from "@/lib/apply/service";
+import { getDb } from "@/lib/db/client";
+import * as schema from "@/lib/db/schema";
+import { readTournament } from "@/lib/db/uow";
 import { currentPlayer } from "@/lib/auth/current";
 import { findById } from "@/lib/data/tournaments";
 import { levelGroup } from "@/lib/levels";
@@ -22,8 +25,13 @@ export default async function MePage() {
   const t = await getT();
   const me = await currentPlayer();
   if (!me) redirect("/login?next=/me");
-  const s = getStore();
-  const mine = (await Promise.all(myTournamentIds(s, me.id).map(findById))).filter(x => x !== null);
+  const db = await getDb();
+  const rows = await db.select({ tid: schema.entries.tournamentId }).from(schema.entries)
+    .where(and(eq(schema.entries.playerId, me.id), ne(schema.entries.status, "withdrawn"))).orderBy(desc(schema.entries.createdAt));
+  const ids = [...new Set(rows.map(r => r.tid))];
+  const mine = (await Promise.all(ids.map(findById))).filter(x => x !== null);
+  const statuses = new Map(await Promise.all(ids.map(async id =>
+    [id, await readTournament(id, { players: [me.id] }, st => myStatus(st, me.id, id))] as const)));
   const g = levelGroup(me.rating);
 
   return (
@@ -54,7 +62,7 @@ export default async function MePage() {
           {mine.length ? (
             <div className="grid gap-5 sm:grid-cols-2">
               {mine.map(x => {
-                const st = myStatus(s, me.id, x.id);
+                const st = statuses.get(x.id);
                 return (
                   <div key={x.id} className="relative">
                     <TournamentCard tournament={x} />

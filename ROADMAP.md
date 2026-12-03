@@ -5,12 +5,13 @@ Status as of 2026-12-03. Each phase ends with something people can use.
 ## Phase 1 — Online and real (next)
 Goal: a real link a real organizer can send, on real infrastructure.
 - [x] Code on GitHub (`ahmedsro2023/mo-padel`, private)
-- [ ] Supabase project: run `drizzle/` migrations, Row Level Security policies
-- [ ] Replace the in-memory dev store with Drizzle on Postgres (same function signatures)
+- [ ] Supabase project created, `pnpm db:migrate` run (waiting on the project)
+- [ ] Row Level Security policies
+- [x] All data on Postgres via Drizzle (local PGlite when no `DATABASE_URL`), row-locked transactions
 - [ ] Deploy on Vercel (Next.js hosting) with `DATABASE_URL`, `AUTH_SECRET`
 - [ ] Domain `mopadel.app` (or a temporary Vercel URL)
 - [ ] WhatsApp Cloud API for login codes (SMS fallback); dev code hidden in production
-- [ ] Organizer screens tested end to end in the browser
+- [x] Organizer screens tested end to end in the browser
 
 ## Phase 2 — Tournament day
 Goal: the organizer never goes back to paper on the night.

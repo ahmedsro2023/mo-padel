@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
-import { getDev, getStore } from "@/lib/apply/dev-store";
+import { cache } from "react";
 import type { Player } from "@/lib/apply/store";
+import { organizerOf, playerById } from "@/lib/db/repo";
 import { SESSION_COOKIE, SESSION_TTL_MS, signSession, verifySession } from "./session";
 
 export const VERIFIED_COOKIE = "mp_verified";
@@ -17,17 +18,18 @@ const cookieOpts = (maxAgeMs: number) => ({
   httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/", maxAge: Math.floor(maxAgeMs / 1000),
 });
 
-export async function currentPlayer(): Promise<Player | null> {
+/** Cached per request: the header, page and actions all ask. */
+export const currentPlayer = cache(async (): Promise<Player | null> => {
   const tok = (await cookies()).get(SESSION_COOKIE)?.value;
   const s = tok ? verifySession(tok, authSecret()) : null;
-  return s ? getStore().players.get(s.playerId) ?? null : null;
-}
+  return s ? playerById(s.playerId) : null;
+});
 
-export async function currentOrganizer() {
+export const currentOrganizer = cache(async () => {
   const me = await currentPlayer();
-  const org = me ? getDev().organizers.get(me.id) : undefined;
+  const org = me ? await organizerOf(me.id) : null;
   return me && org ? { player: me, organizer: org } : null;
-}
+});
 
 export async function startSession(playerId: string) {
   const jar = await cookies();

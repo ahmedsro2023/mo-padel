@@ -9,10 +9,9 @@ import {CapacityBar, Container, Icon, Ltr } from "@/components/ui";
 import { StatusPill } from "@/components/StatusPill";
 import { fill } from "@/i18n";
 import { getT } from "@/i18n/server";
-import { getDev } from "@/lib/apply/dev-store";
 import { currentOrganizer } from "@/lib/auth/current";
 import { PHOTOS } from "@/lib/data/photos";
-import { findById, listRequests, listTeams } from "@/lib/data/tournaments";
+import { channelsOf, findById, listRequests, listTeams } from "@/lib/data/tournaments";
 import { placesLeft } from "@/lib/data/types";
 import { channelUrl, shareText, shortUrl, tournamentUrl, whatsappShareUrl } from "@/lib/links/share";
 
@@ -36,7 +35,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
   const decided = requests.filter(r => r.status !== "pending");
   const url = tournamentUrl(x.slug);
   const text = shareText(x, t.locale);
-  const channels = getDev().channels.get(x.id) ?? [];
+  const channels = await channelsOf(x.id);
 
   return (
     <main>

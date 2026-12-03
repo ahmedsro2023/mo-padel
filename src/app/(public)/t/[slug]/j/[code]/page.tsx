@@ -6,7 +6,10 @@ import { fmtDay, r1 } from "@/components/format";
 import { Container, Icon, Ltr } from "@/components/ui";
 import { fill } from "@/i18n";
 import { getT } from "@/i18n/server";
-import { getStore } from "@/lib/apply/dev-store";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/lib/db/client";
+import * as schema from "@/lib/db/schema";
+import { readTournament } from "@/lib/db/uow";
 import { activeEntry, inviteDetails } from "@/lib/apply/service";
 import { currentPlayer } from "@/lib/auth/current";
 import { PHOTOS } from "@/lib/data/photos";
@@ -14,10 +17,21 @@ import { findBySlug } from "@/lib/data/tournaments";
 
 type Props = { params: Promise<{ slug: string; code: string }> };
 
+/** The invite, its captain and (if logged in) whether I already applied — read from the tournament's rows. */
+async function loadInvite(code: string, meId: string | null) {
+  const db = await getDb();
+  const [inv] = await db.select({ tid: schema.invites.tournamentId }).from(schema.invites).where(eq(schema.invites.token, code));
+  if (!inv) return null;
+  return readTournament(inv.tid, { players: meId ? [meId] : [] }, st => ({
+    d: inviteDetails(st, code),
+    active: meId ? !!activeEntry(st, inv.tid, meId) : false,
+  }));
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getT();
   const { code } = await params;
-  const d = inviteDetails(getStore(), code);
+  const d = (await loadInvite(code, null))?.d;
   return d ? { title: fill(t.invite.title, { name: d.captain.name }), robots: { index: false } } : {};
 }
 
@@ -25,14 +39,16 @@ export default async function InvitePage({ params }: Props) {
   const t = await getT();
   const { slug, code } = await params;
   const r = await findBySlug(slug);
-  const d = inviteDetails(getStore(), code);
+  const me0 = await currentPlayer();
+  const loaded = await loadInvite(code, me0?.id ?? null);
+  const d = loaded?.d;
   if (r.kind !== "found" || !d || d.tournament.id !== r.tournament.id) notFound();
   const x = r.tournament;
   const me = await currentPlayer();
   const cap = d.captain;
   const mySide = cap.side === "right" ? t.sides.left : cap.side === "left" ? t.sides.right : t.invite.anySide;
   const blocked = d.invite.usedAt ? "used" : new Date() > d.invite.expiresAt ? "expired" : x.status !== "open" ? "not_open"
-    : me?.id === cap.id ? "self" : me && activeEntry(getStore(), x.id, me.id) ? "already_applied" : null;
+    : me?.id === cap.id ? "self" : me && loaded?.active ? "already_applied" : null;
 
   return (
     <main>

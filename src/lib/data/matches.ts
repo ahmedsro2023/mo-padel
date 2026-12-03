@@ -1,7 +1,9 @@
+import { and, eq, gt, lte, sql } from "drizzle-orm";
 import type { SeatView } from "@/components/matches/Court";
-import { getMatchStore } from "@/lib/apply/dev-store";
+import { matchIdForHold, readMatches } from "@/lib/db/uow";
+import * as s from "@/lib/db/schema";
 import { openSeats, predictA, SEATS, type SeatKey } from "@/lib/matches/engine";
-import type { OpenMatch } from "@/lib/matches/service";
+import type { MatchStore, OpenMatch } from "@/lib/matches/service";
 
 export interface MatchView {
   id: string;
@@ -22,17 +24,15 @@ export interface MatchView {
 
 const initials = (n: string) => n.split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase();
 
-export function toView(m: OpenMatch, meId: string | null): MatchView {
-  const s = getMatchStore();
-  const now = s.now();
+export function toView(ms: MatchStore, m: OpenMatch, meId: string | null): MatchView {
+  const now = ms.now();
   const seats = {} as Record<SeatKey, SeatView>;
   let mySeat: SeatKey | null = null;
   let myHold: MatchView["myHold"] = null;
   for (const k of SEATS) {
     const x = m.seats[k];
     if (x.kind === "player") {
-      const p = s.players.get(x.player.id);
-      const name = p?.name ?? "?";
+      const name = ms.players.get(x.player.id)?.name ?? "?";
       seats[k] = { kind: "player", name: name.split(" ")[0]!, initials: initials(name), rating: x.player.rating, me: x.player.id === meId };
       if (x.player.id === meId) mySeat = k;
     } else if (x.kind === "hold" && x.expiresAt > now) {
@@ -43,34 +43,39 @@ export function toView(m: OpenMatch, meId: string | null): MatchView {
   return {
     id: m.id, code: m.code, venue: m.venue, court: m.court, note: m.note, startsAt: m.startsAt,
     levelMin: m.levelMin, levelMax: m.levelMax, seats, pA: predictA(m, now), open: openSeats(m, now).length,
-    mySeat, myHold, creatorName: s.players.get(m.createdBy)?.name ?? "",
+    mySeat, myHold, creatorName: ms.players.get(m.createdBy)?.name ?? "",
   };
 }
 
 export type MatchTab = "open" | "mine" | "past";
 
 export async function listMatches(tab: MatchTab, meId: string | null, atLevel?: number | null): Promise<MatchView[]> {
-  const s = getMatchStore();
-  const now = s.now();
-  return [...s.matches.values()]
-    .filter(m => m.status === "open")
-    .filter(m => (tab === "past" ? m.startsAt <= now : m.startsAt > now))
-    .filter(m => tab !== "mine" || SEATS.some(k => { const x = m.seats[k]; return x.kind === "player" && x.player.id === meId; }))
-    .filter(m => atLevel == null || (atLevel >= m.levelMin && atLevel <= m.levelMax + 0.05))
+  const now = new Date();
+  const ms = await readMatches(and(
+    eq(s.openMatches.status, "open"),
+    tab === "past" ? lte(s.openMatches.startsAt, now) : gt(s.openMatches.startsAt, now),
+    atLevel == null ? undefined : and(sql`${s.openMatches.levelMin} <= ${atLevel}`, sql`${s.openMatches.levelMax} + 0.05 >= ${atLevel}`),
+    tab === "mine" && meId ? sql`jsonb_path_exists(${s.openMatches.seats}, '$.* ? (@.player.id == $me)', jsonb_build_object('me', ${meId}::text))` : undefined,
+  ) as ReturnType<typeof sql>);
+  return [...ms.matches.values()]
     .sort((a, b) => (tab === "past" ? +b.startsAt - +a.startsAt : +a.startsAt - +b.startsAt))
-    .map(m => toView(m, meId));
+    .map(m => toView(ms, m, meId));
 }
 
 export async function findMatchByCode(code: string, meId: string | null): Promise<MatchView | null> {
-  const m = [...getMatchStore().matches.values()].find(x => x.code === code);
-  return m ? toView(m, meId) : null;
+  const ms = await readMatches(eq(s.openMatches.code, code) as ReturnType<typeof sql>);
+  const m = [...ms.matches.values()][0];
+  return m ? toView(ms, m, meId) : null;
 }
 
 export async function holdDetails(token: string) {
-  const s = getMatchStore();
-  for (const m of s.matches.values()) for (const k of SEATS) {
+  const id = await matchIdForHold(token);
+  if (!id) return null;
+  const ms = await readMatches(eq(s.openMatches.id, id) as ReturnType<typeof sql>);
+  const m = ms.matches.get(id)!;
+  for (const k of SEATS) {
     const x = m.seats[k];
-    if (x.kind === "hold" && x.token === token) return { code: m.code, byName: s.players.get(x.byId)?.name ?? "", expired: x.expiresAt <= s.now() };
+    if (x.kind === "hold" && x.token === token) return { code: m.code, byName: ms.players.get(x.byId)?.name ?? "", expired: x.expiresAt <= new Date() };
   }
   return null;
 }

@@ -1,17 +1,24 @@
-import { getDev } from "@/lib/apply/dev-store";
+import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { applicationWarnings, type Warning } from "@/lib/apply/rules";
-import { confirmedTeams } from "@/lib/apply/service";
-import { SEED_TEAMS } from "./seed";
-import type { SlugLookup, TeamView, TournamentRecord, TournamentStatus, TournamentView } from "./types";
+import { getDb } from "@/lib/db/client";
+import { toApplyTournament } from "@/lib/db/rows";
+import * as s from "@/lib/db/schema";
+import type { SlugLookup, TeamView, TournamentStatus, TournamentView } from "./types";
 
-/**
- * Read side for pages. Backed by the dev store for now; the Supabase/Drizzle
- * implementation replaces these bodies and keeps the signatures.
- */
-const PUBLIC: TournamentStatus[] = ["open", "running", "closed"];
+/** Read side for pages, straight from Postgres. */
 
-const live = (t: TournamentRecord): TournamentView => ({ ...t, confirmedTeams: confirmedTeams(getDev().store, t.id) });
-const all = () => [...getDev().records.values()];
+const confirmed = sql<number>`(${s.tournaments.offlineTeams} + (select count(*) from ${s.teams} where ${s.teams.tournamentId} = ${s.tournaments.id} and ${s.teams.status} = 'in'))::int`;
+
+async function selectViews(where?: ReturnType<typeof and>, order: "start" | "created" = "start"): Promise<TournamentView[]> {
+  const db = await getDb();
+  const rows = await db
+    .select({ t: s.tournaments, organizerName: sql<string>`coalesce(${s.players.name}, '')`, confirmedTeams: confirmed })
+    .from(s.tournaments)
+    .leftJoin(s.players, eq(s.players.id, s.tournaments.organizerId))
+    .where(where)
+    .orderBy(order === "start" ? asc(s.tournaments.startsAt) : desc(s.tournaments.createdAt));
+  return rows.map(r => ({ ...r.t, organizerName: r.organizerName, confirmedTeams: r.confirmedTeams }));
+}
 
 export interface ListFilter {
   status?: TournamentStatus;
@@ -21,11 +28,11 @@ export interface ListFilter {
 
 export async function listTournaments(f: ListFilter = {}): Promise<TournamentView[]> {
   const order: Record<string, number> = { running: 0, open: 1, closed: 2 };
-  return all()
-    .filter(t => PUBLIC.includes(t.status) && (!f.status || t.status === f.status))
-    .filter(t => f.level == null || (f.level >= t.levelMin && f.level <= t.levelMax + 0.05))
-    .sort((a, b) => order[a.status]! - order[b.status]! || +a.startsAt - +b.startsAt)
-    .map(live);
+  const rows = await selectViews(and(
+    inArray(s.tournaments.status, f.status ? [f.status] : ["open", "running", "closed"]),
+    f.level == null ? undefined : and(sql`${s.tournaments.levelMin} <= ${f.level}`, sql`${s.tournaments.levelMax} + 0.05 >= ${f.level}`),
+  ));
+  return rows.sort((a, b) => order[a.status]! - order[b.status]! || +a.startsAt - +b.startsAt);
 }
 
 export async function listFeatured(): Promise<TournamentView[]> {
@@ -33,38 +40,39 @@ export async function listFeatured(): Promise<TournamentView[]> {
 }
 
 export async function listByOrganizer(organizerId: string): Promise<TournamentView[]> {
-  return all().filter(t => t.organizerId === organizerId).sort((a, b) => +b.createdAt - +a.createdAt).map(live);
+  return selectViews(and(eq(s.tournaments.organizerId, organizerId)), "created");
 }
 
 export async function findById(id: string): Promise<TournamentView | null> {
-  const t = getDev().records.get(id);
-  return t ? live(t) : null;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  return (await selectViews(and(eq(s.tournaments.id, id))))[0] ?? null;
 }
 
 /** Drafts are reachable by link too (teaser), so they're included here. */
 export async function findBySlug(slug: string): Promise<SlugLookup> {
-  const tournament = all().find(t => t.slug === slug);
-  if (tournament) return { kind: "found", tournament: live(tournament) };
-  const moved = getDev().slugHistory.get(slug);
-  return moved ? { kind: "moved", slug: moved } : { kind: "missing" };
+  const [t] = await selectViews(and(eq(s.tournaments.slug, slug)));
+  if (t) return { kind: "found", tournament: t };
+  const db = await getDb();
+  const [moved] = await db.select({ slug: s.tournaments.slug }).from(s.slugHistory)
+    .innerJoin(s.tournaments, eq(s.tournaments.id, s.slugHistory.tournamentId)).where(eq(s.slugHistory.oldSlug, slug));
+  return moved ? { kind: "moved", slug: moved.slug } : { kind: "missing" };
 }
 
 export async function findSlugByShortCode(code: string): Promise<string | null> {
-  return all().find(t => t.shortCode === code)?.slug ?? null;
+  const db = await getDb();
+  const [r] = await db.select({ slug: s.tournaments.slug }).from(s.tournaments).where(eq(s.tournaments.shortCode, code));
+  return r?.slug ?? null;
 }
 
-/** Confirmed teams, newest applications first, then the seed list. */
+/** Confirmed teams, newest first. */
 export async function listTeams(tournamentId: string): Promise<TeamView[]> {
-  const s = getDev().store;
-  const fromStore = [...s.teams.values()]
-    .filter(t => t.tournamentId === tournamentId && t.status === "in")
-    .reverse()
-    .map(t => {
-      const r = s.players.get(t.rightPlayerId)!;
-      const l = s.players.get(t.leftPlayerId)!;
-      return { id: t.id, right: { name: r.name, rating: r.rating }, left: { name: l.name, rating: l.rating } };
-    });
-  return [...fromStore, ...(SEED_TEAMS[tournamentId] ?? [])];
+  const db = await getDb();
+  const rows = await db.execute(sql`
+    select t.id, r.name as rname, r.rating as rrating, l.name as lname, l.rating as lrating
+    from ${s.teams} t join ${s.players} r on r.id = t.right_player_id join ${s.players} l on l.id = t.left_player_id
+    where t.tournament_id = ${tournamentId} and t.status = 'in' order by t.created_at desc`);
+  const list = ("rows" in rows ? rows.rows : rows) as { id: string; rname: string; rrating: string; lname: string; lrating: string }[];
+  return list.map(x => ({ id: x.id, right: { name: x.rname, rating: Number(x.rrating) }, left: { name: x.lname, rating: Number(x.lrating) } }));
 }
 
 export interface RequestView {
@@ -79,41 +87,61 @@ export interface RequestView {
 
 /** Every decision-relevant entry for the organizer, waiting ones first. */
 export async function listRequests(tournamentId: string): Promise<RequestView[]> {
-  const s = getDev().store;
-  const t = s.tournaments.get(tournamentId);
+  const db = await getDb();
+  const [t] = await db.select().from(s.tournaments).where(eq(s.tournaments.id, tournamentId));
   if (!t) return [];
-  const entries = [...s.entries.values()].filter(e => e.tournamentId === tournamentId && e.status !== "withdrawn");
+  const at = toApplyTournament(t);
+  const entries = await db.select({ e: s.entries, p: s.players }).from(s.entries)
+    .innerJoin(s.players, eq(s.players.id, s.entries.playerId))
+    .where(and(eq(s.entries.tournamentId, tournamentId), ne(s.entries.status, "withdrawn")))
+    .orderBy(asc(s.entries.createdAt));
+  const ids = [...new Set(entries.map(x => x.p.id))];
+  const hist = ids.length ? await db.select({ playerId: s.entries.playerId, n: sql<number>`count(distinct ${s.entries.tournamentId})::int` })
+    .from(s.entries).where(and(inArray(s.entries.playerId, ids), ne(s.entries.tournamentId, tournamentId))).groupBy(s.entries.playerId) : [];
+  const histOf = new Map(hist.map(h => [h.playerId, h.n]));
   return entries
-    .map(e => {
-      const p = s.players.get(e.playerId)!;
-      const pe = entries.find(o => o.registrationId === e.registrationId && o.id !== e.id && o.status !== "rejected");
-      const partner = pe ? s.players.get(pe.playerId)! : null;
-      const history = new Set([...s.entries.values()].filter(o => o.playerId === p.id && o.tournamentId !== tournamentId).map(o => o.tournamentId)).size;
+    .map(({ e, p }) => {
+      const pe = entries.find(o => o.e.registrationId === e.registrationId && o.e.id !== e.id && o.e.status !== "rejected");
+      const partner = pe?.p ?? null;
       return {
         entryId: e.id, status: e.status as RequestView["status"],
         player: { name: p.name, rating: p.rating, side: p.side },
         partner: partner ? { name: partner.name, rating: partner.rating } : null,
-        history, warnings: applicationWarnings(p, partner, t),
+        history: histOf.get(p.id) ?? 0,
+        warnings: applicationWarnings(p, partner, at),
       };
     })
     .sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
 }
 
 export async function pendingCount(tournamentId: string): Promise<number> {
-  return [...getDev().store.entries.values()].filter(e => e.tournamentId === tournamentId && e.status === "pending").length;
+  const db = await getDb();
+  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(s.entries)
+    .where(and(eq(s.entries.tournamentId, tournamentId), eq(s.entries.status, "pending")));
+  return r?.n ?? 0;
 }
 
 export async function takenSlugs(): Promise<Set<string>> {
-  const d = getDev();
-  return new Set([...all().map(t => t.slug), ...d.slugHistory.keys()]);
+  const db = await getDb();
+  const [a, b] = await Promise.all([
+    db.select({ x: s.tournaments.slug }).from(s.tournaments),
+    db.select({ x: s.slugHistory.oldSlug }).from(s.slugHistory),
+  ]);
+  return new Set([...a, ...b].map(r => r.x));
+}
+
+export async function channelsOf(tournamentId: string) {
+  const db = await getDb();
+  return db.select({ label: s.shareChannels.label, key: s.shareChannels.key }).from(s.shareChannels)
+    .where(eq(s.shareChannels.tournamentId, tournamentId)).orderBy(asc(s.shareChannels.createdAt));
 }
 
 export async function siteStats() {
-  const d = getDev();
-  const ts = all();
-  return {
-    tournaments: ts.length,
-    players: d.store.players.size + ts.reduce((n, t) => n + t.baseTeams * 2, 0),
-    clubs: new Set(ts.map(t => t.venue)).size,
-  };
+  const db = await getDb();
+  const [r] = await db.select({
+    tournaments: sql<number>`(select count(*) from ${s.tournaments})::int`,
+    players: sql<number>`((select count(*) from ${s.players}) + (select coalesce(sum(${s.tournaments.offlineTeams}), 0) * 2 from ${s.tournaments}))::int`,
+    clubs: sql<number>`(select count(distinct ${s.tournaments.venue}) from ${s.tournaments})::int`,
+  }).from(sql`(select 1) as one`);
+  return r!;
 }
