@@ -4,6 +4,7 @@ import { currentOrganizer, currentPlayer } from "@/lib/auth/current";
 import { Container, Icon } from "../ui";
 import { LangToggle } from "./LangToggle";
 import { NavLinks } from "./NavLinks";
+import { Logo } from "./Logo";
 
 export async function SiteHeader() {
   const t = await getT();
@@ -14,16 +15,15 @@ export async function SiteHeader() {
     { href: "/tournaments", label: t.site.navTournaments },
     { href: "/matches", label: t.matches.nav },
     ...(me ? [{ href: "/me", label: t.site.navMine }] : []),
-    org ? { href: "/org", label: t.site.navDashboard } : { href: "/#organizers", label: t.site.navOrganizers },
+    ...(org ? [{ href: "/org", label: t.site.navDashboard }] : []),
   ];
 
   return (
     <header className="sticky top-0 z-40 pt-[env(safe-area-inset-top)]">
       <Container className="py-2.5">
         <div className="glass flex items-center gap-3 rounded-full py-2 ps-4 pe-2 md:gap-6">
-          <Link href="/" className="flex items-baseline gap-2 font-display text-xl font-extrabold tracking-tight" aria-label={t.app.name}>
-            <span dir="ltr">mo<b className="text-blue">padel</b></span>
-            <small className="hidden text-xs font-semibold text-muted sm:inline">{t.app.name}</small>
+          <Link href="/" aria-label={t.app.name} className="-my-1 flex-none">
+            <Logo size={34} withArabic={t.locale === "ar" ? t.app.name : undefined} />
           </Link>
           <NavLinks links={links} />
           <div className="ms-auto flex items-center gap-2">
@@ -41,7 +41,7 @@ export async function SiteHeader() {
                 <Link href="/login" aria-label={t.site.loginPlayer} className="btn btn-ghost grid size-10 place-items-center !p-0 sm:hidden">
                   <Icon name="user" />
                 </Link>
-                <Link href="/signup" className="btn btn-neon btn-sm whitespace-nowrap max-sm:!px-3 max-sm:text-[13px]">{t.signup.signUp}</Link>
+                <Link href="/signup" className="btn btn-neon btn-sm whitespace-nowrap max-sm:!px-3 max-sm:text-[13px]">{t.signup.short}</Link>
               </>
             )}
           </div>

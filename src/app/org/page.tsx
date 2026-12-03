@@ -4,6 +4,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { logout } from "@/app/actions/auth";
 import { ChangePasswordForm } from "@/components/auth/LoginPanel";
+import { ExamplesCard } from "@/components/org/ExamplesCard";
+import { getDb } from "@/lib/db/client";
+import { exampleCounts } from "@/lib/db/seed-demo";
 import { fmtDay } from "@/components/format";
 import { ShareActions } from "@/components/ShareActions";
 import {CapacityBar, Container, Icon } from "@/components/ui";
@@ -97,7 +100,10 @@ export default async function OrgDashboard() {
             })}
           </div>
         )}
-        <div className="mt-10 max-w-md"><ChangePasswordForm /></div>
+        <div className="mt-10 grid gap-5 md:grid-cols-2">
+          <ExamplesCard counts={await exampleCounts(await getDb())} />
+          <ChangePasswordForm />
+        </div>
       </Container>
     </main>
   );

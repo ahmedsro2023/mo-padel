@@ -5,15 +5,18 @@ const scrypt = (pw: string, salt: Buffer, len: number, opts: ScryptOptions) =>
 
 const N = 16384, R = 8, P = 1, LEN = 64;
 
-/** scrypt$N$r$p$salt$hash (base64url). The password itself is never stored. */
+/**
+ * scrypt:N:r:p:salt:hash (base64url). The password itself is never stored.
+ * ":" and not "$": .env loaders treat "$NAME" as a variable and would corrupt the hash.
+ */
 export async function hashPassword(pw: string): Promise<string> {
   const salt = randomBytes(16);
   const key = await scrypt(pw, salt, LEN, { N, r: R, p: P, maxmem: 64 * 1024 * 1024 });
-  return ["scrypt", N, R, P, salt.toString("base64url"), key.toString("base64url")].join("$");
+  return ["scrypt", N, R, P, salt.toString("base64url"), key.toString("base64url")].join(":");
 }
 
 export async function verifyPassword(pw: string, stored: string | null | undefined): Promise<boolean> {
-  const parts = (stored ?? "").split("$");
+  const parts = (stored ?? "").split(/[:$]/);
   if (parts.length !== 6 || parts[0] !== "scrypt") return false;
   const [, n, r, p, salt, hash] = parts as [string, string, string, string, string, string];
   try {

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Intro } from "@/components/site/Intro";
 import { PosterCard, TournamentCard } from "@/components/TournamentCard";
 import { Container, Icon, SectionHead, type IconName } from "@/components/ui";
 import { getT } from "@/i18n/server";
@@ -14,6 +15,7 @@ export default async function HomePage() {
 
   return (
     <main>
+      <Intro tagline={t.site.heroKicker} />
       {/* Hero: the court itself, with the two ways in */}
       <section className="relative -mt-[72px] overflow-hidden pt-[72px]">
         <Image src={PHOTOS.hero} alt="" fill priority sizes="100vw" className="object-cover" />
@@ -29,8 +31,8 @@ export default async function HomePage() {
           <p className="mt-4 max-w-xl text-base text-white/85 md:text-lg">{t.site.heroSub}</p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
             <Link href="/signup" className="btn btn-neon">{t.site.heroPlayer}</Link>
-            <Link href="/org/login" className="btn border border-white/30 bg-white/10 text-white backdrop-blur-md">
-              {t.site.heroOrganizer} <Icon name="back" className="size-4 ltr:rotate-180" />
+            <Link href="/matches" className="btn border border-white/30 bg-white/10 text-white backdrop-blur-md">
+              {t.site.heroMatches} <Icon name="back" className="size-4 ltr:rotate-180" />
             </Link>
           </div>
           {/* real counts only, and only once there is something to count */}
@@ -81,7 +83,6 @@ export default async function HomePage() {
             <p className="mx-auto mt-2 max-w-lg text-muted">{t.homeEmpty.sub}</p>
             <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
               <Link href="/matches" className="btn btn-neon">{t.homeEmpty.matches}</Link>
-              <Link href="/org/login" className="btn btn-ghost">{t.homeEmpty.organize}</Link>
             </div>
           </div>
         )}
@@ -101,20 +102,20 @@ export default async function HomePage() {
         </ol>
       </Container>
 
-      {/* Organizers */}
+      {/* Open matches: the other way to play */}
       <Container className="mt-20" >
-        <section id="organizers" className="glass-dark relative grid scroll-mt-24 overflow-hidden rounded-[36px] md:grid-cols-2">
+        <section className="glass-dark relative grid overflow-hidden rounded-[36px] md:grid-cols-2">
           <div className="relative min-h-60 md:order-2 md:min-h-full">
             <Image src={PHOTOS.indoor} alt="" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-ink/80 to-transparent md:bg-gradient-to-l" />
           </div>
           <div className="relative p-7 md:p-10">
-            <h2 className="text-3xl font-extrabold md:text-4xl">{t.site.orgTitle}</h2>
-            <p className="mt-2 text-white/75">{t.site.orgSub}</p>
+            <h2 className="text-3xl font-extrabold md:text-4xl">{t.site.mpTitle}</h2>
+            <p className="mt-2 text-white/75">{t.site.mpSub}</p>
             <ul className="mt-6 grid gap-4 sm:grid-cols-2">
               {([
-                ["link", t.site.orgF1, t.site.orgF1Sub], ["check", t.site.orgF2, t.site.orgF2Sub],
-                ["users", t.site.orgF3, t.site.orgF3Sub], ["share", t.site.orgF4, t.site.orgF4Sub],
+                ["ball", t.site.mpF1, t.site.mpF1Sub], ["check", t.site.mpF2, t.site.mpF2Sub],
+                ["users", t.site.mpF3, t.site.mpF3Sub], ["share", t.site.mpF4, t.site.mpF4Sub],
               ] as [IconName, string, string][]).map(([ic, h, s]) => (
                 <li key={h} className="flex gap-3">
                   <span className="grid size-10 flex-none place-items-center rounded-2xl bg-neon text-ink"><Icon name={ic} /></span>
@@ -122,7 +123,7 @@ export default async function HomePage() {
                 </li>
               ))}
             </ul>
-            <Link href="/org/login" className="btn btn-neon mt-8">{t.site.orgCta}</Link>
+            <Link href="/matches" className="btn btn-neon mt-8">{t.site.mpCta}</Link>
           </div>
         </section>
       </Container>

@@ -21,7 +21,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: `${t.app.name} · ${t.site.heroKicker}`, template: `%s · ${t.app.name}` },
     description: t.app.tagline,
     appleWebApp: { capable: true, title: t.app.name, statusBarStyle: "default" },
-    icons: { icon: "/icon.svg", apple: "/icon.svg" },
+    icons: { icon: "/icon.svg" },
   };
 }
 

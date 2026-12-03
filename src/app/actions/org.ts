@@ -129,3 +129,20 @@ export async function addChannel(tournamentId: string, label: string) {
   revalidatePath(`/org/t/${tournamentId}`);
   return { ok: true as const };
 }
+
+/** Organizer tools for the demo content. */
+export async function removeExamplesAction(): Promise<{ ok: boolean }> {
+  if (!(await currentOrganizer())) return { ok: false };
+  const { removeExamples } = await import("@/lib/db/seed-demo");
+  await removeExamples(await getDb());
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function loadExamplesAction(): Promise<{ ok: boolean }> {
+  if (!(await currentOrganizer())) return { ok: false };
+  const { insertExamples } = await import("@/lib/db/seed-demo");
+  const ok = await insertExamples(await getDb());
+  revalidatePath("/", "layout");
+  return { ok };
+}

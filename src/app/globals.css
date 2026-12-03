@@ -109,3 +109,23 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; letter-spacin
 @media (prefers-reduced-transparency: reduce) {
   .glass { background: rgb(255 255 255 / 0.95); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
+
+/* ---------- motion ---------- */
+/* every page: one short fade-and-rise when it arrives */
+@keyframes page-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.page-in { animation: page-in .38s cubic-bezier(.2,.8,.2,1) both; }
+
+/* first-visit intro (home page only) */
+@keyframes intro-swing { 0% { transform: scale(.55) rotate(-28deg); opacity: 0; } 60% { transform: scale(1.06) rotate(6deg); opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes intro-ball { 0% { transform: translate(-140px, -170px) scale(.6); opacity: 0; } 70% { opacity: 1; } 100% { transform: translate(0, 0) scale(1); opacity: 0; } }
+@keyframes intro-rise { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes intro-out { from { clip-path: circle(150% at 50% 45%); } to { clip-path: circle(0% at 50% 45%); } }
+.intro-mark { animation: intro-swing .7s cubic-bezier(.2,.9,.3,1.2) both; }
+.intro-ball { top: 4px; right: 2px; animation: intro-ball .6s .25s ease-in both; }
+.intro-word { animation: intro-rise .5s .4s ease-out both; }
+.intro-leave { animation: intro-out .6s cubic-bezier(.7,0,.3,1) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-in, .intro-mark, .intro-ball, .intro-word { animation: none; }
+  .intro { display: none; }
+}

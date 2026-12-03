@@ -18,6 +18,15 @@ export const DEMO_ORGANIZER = {
 };
 
 const DAY = 86_400_000;
+/** The next given weekday (0 = Sunday … 6 = Saturday) at least `minDays` away, at hh:mm Dubai time. */
+function next(weekday: number, hhmm: string, minDays = 1): Date {
+  for (let d = minDays; d < minDays + 7; d++) {
+    const x = at(d, hhmm);
+    const wd = new Date(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai" }).format(x) + "T12:00:00Z").getUTCDay();
+    if (wd === weekday) return x;
+  }
+  return at(minDays, hhmm);
+}
 /** A date `days` from now at hh:mm Dubai time. */
 function at(days: number, hhmm: string): Date {
   const d = new Date(Date.now() + days * DAY);
@@ -44,7 +53,7 @@ export function seedTournaments(): TournamentRow[] {
     },
     {
       ...base, id: T_MEYDAN, slug: "meydan-friday-night", shortCode: "md3x9",
-      name: "Meydan Friday Night Padel", startsAt: at(2, "21:00"), venue: "Azizi Riviera Courts, Meydan",
+      name: "Meydan Friday Night Padel", startsAt: next(5, "21:00"), venue: "Azizi Riviera Courts, Meydan",
       levelMin: 2.0, levelMax: 2.9, capacity: 8, format: "league", status: "open", featured: true,
       prize: "Rackets and padel store vouchers", coverUrl: PHOTOS.hitting, offlineTeams: 3,
     },
@@ -56,7 +65,7 @@ export function seedTournaments(): TournamentRow[] {
     },
     {
       ...base, id: "6d0c6b7a-1f2e-4b3c-9a8d-0000000000a4", slug: "beginners-saturday-al-furjan", shortCode: "fj6t3",
-      name: "Beginners Saturday", startsAt: at(4, "10:00"), venue: "Azizi Farishta, Al Furjan",
+      name: "Beginners Saturday", startsAt: next(6, "10:00", 3), venue: "Azizi Farishta, Al Furjan",
       levelMin: 0.0, levelMax: 1.9, capacity: 16, format: "groups_knockout", status: "open",
       prize: "Medals for the top 3", coverUrl: PHOTOS.rackets, offlineTeams: 5,
     },

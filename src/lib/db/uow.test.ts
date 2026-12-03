@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { acceptInvite, apply, myStatus, upsertProfile, withdraw } from "@/lib/apply/service";
-import { holdSeat, joinMatch } from "@/lib/matches/service";
+import { createMatch, holdSeat, joinMatch } from "@/lib/matches/service";
 import { openPglite, type DB } from "./client";
 import * as s from "./schema";
-import { seedDemoIfEmpty } from "./seed-demo";
+import { exampleCounts, insertExamples, removeExamples, seedDemoIfEmpty } from "./seed-demo";
 import { matchIdForHold, readMatches, readTournament, writeMatch, writePlayers, writeTournament } from "./uow";
 
 const NIGHT = "6d0c6b7a-1f2e-4b3c-9a8d-0000000000a2"; // Meydan Friday Night: league, auto, 2.0–2.9, 3 offline + 2 teams of 8
@@ -49,10 +49,19 @@ describe("apply flow persisted through the unit of work", () => {
   });
 
   it("puts the team past capacity on the waitlist and promotes it on withdrawal", async () => {
-    // 6 offline + 1 formed above = 7 of 8
-    const c = await signUp("+201555000003", "Charlie", 2.5);
-    await signUp("+201555000004", "Delta", 2.5, "left");
-    await writeTournament(NIGHT, { players: [c.id], phones: ["+201555000004"] }, st => apply(st, c.id, { tournamentId: NIGHT, mode: "phone", partnerPhone: "+201555000004" }), db);
+    // fill the tournament to capacity first, whatever the example data holds
+    const pair = async (n: number) => {
+      const a = await signUp(`+97150555${String(n).padStart(4, "0")}`, `P${n}`, 2.5);
+      const b = `+97150556${String(n).padStart(4, "0")}`;
+      await signUp(b, `Q${n}`, 2.5, "left");
+      await writeTournament(NIGHT, { players: [a.id], phones: [b] }, st => apply(st, a.id, { tournamentId: NIGHT, mode: "phone", partnerPhone: b }), db);
+      return a;
+    };
+    const [{ capacity, offlineTeams }] = await db.select({ capacity: s.tournaments.capacity, offlineTeams: s.tournaments.offlineTeams })
+      .from(s.tournaments).where(eq(s.tournaments.id, NIGHT));
+    const inNow = (await db.select().from(s.teams).where(eq(s.teams.tournamentId, NIGHT))).filter(t => t.status === "in").length;
+    let c = await pair(1);
+    for (let n = 2; n <= capacity - offlineTeams - inNow; n++) c = await pair(n);
     const e = await signUp("+201555000005", "Echo", 2.5);
     await signUp("+201555000006", "Foxtrot", 2.5, "left");
     await writeTournament(NIGHT, { players: [e.id], phones: ["+201555000006"] }, st => apply(st, e.id, { tournamentId: NIGHT, mode: "phone", partnerPhone: "+201555000006" }), db);
@@ -64,16 +73,36 @@ describe("apply flow persisted through the unit of work", () => {
 });
 
 describe("open matches persisted", () => {
-  it("joins with a smart seat and stores a hold that can be found by its token", async () => {
-    const me = await signUp("+201555000010", "Hotel", 4.5, "left");
-    const ms = await readMatches(undefined, [], db);
-    const maadi = [...ms.matches.values()].find(m => m.venue.startsWith("Azizi Beach Oasis"))!;
+  it("creates a match, joins with a smart seat and stores a hold that can be found by its token", async () => {
+    const host = await signUp("+971507770001", "Host", 3.5, "right");
+    const made = await writeMatch(null, [host.id], m => createMatch(m, host.id, {
+      venue: "Test court", court: "1", startsAt: new Date(Date.now() + 86_400_000), levelMin: 3, levelMax: 3.9, note: "", join: true,
+    }), db);
+    if (!made.ok) throw new Error(made.error);
+    const maadi = made.match;
+    const me = await signUp("+971507770002", "Hotel", 3.5, "right");
     const j = await writeMatch(maadi.id, [me.id], m => joinMatch(m, me.id, maadi.id), db);
-    expect(j).toMatchObject({ ok: true });
+    expect(j).toMatchObject({ ok: true, seat: "bRight" });
     const h = await writeMatch(maadi.id, [me.id], m => holdSeat(m, me.id, maadi.id), db);
     if (!h.ok) throw new Error(h.error);
     expect(await matchIdForHold(h.token, db)).toBe(maadi.id);
     const again = await readMatches(undefined, [], db);
     expect(again.matches.get(maadi.id)!.seats[h.seat]).toMatchObject({ kind: "hold", byId: me.id });
+  });
+});
+
+describe("examples", () => {
+  it("removes every example and its players, keeps real data, and loads them again on request", async () => {
+    const real = await signUp("+971509990001", "Real Player", 3.0);
+    const before = await exampleCounts(db);
+    expect(before.tournaments).toBe(6);
+    await removeExamples(db);
+    expect(await exampleCounts(db)).toEqual({ tournaments: 0, matches: 0, players: 0 });
+    expect((await db.select().from(s.players).where(eq(s.players.id, real.id)))).toHaveLength(1);
+    // the organizer account survives, so loading again doesn't need a new password
+    expect(await db.select().from(s.organizers)).toHaveLength(1);
+    expect(await insertExamples(db)).toBe(true);
+    expect(await insertExamples(db)).toBe(false);
+    expect((await exampleCounts(db)).tournaments).toBe(6);
   });
 });

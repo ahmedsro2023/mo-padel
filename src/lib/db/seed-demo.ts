@@ -12,13 +12,30 @@ import * as R from "./rows";
 import * as s from "./schema";
 import { persist } from "./uow";
 
-/**
- * Fill an empty database with the Azizi Dubai examples (all flagged `example`).
- * The organizer's password hash comes from DEMO_ORG_PASSWORD_HASH (never stored in the repo).
- */
+/** On first start of an empty database only: removing the examples later never brings them back by itself. */
 export async function seedDemoIfEmpty(db: DB) {
   const [{ n }] = (await db.select({ n: sql<number>`count(*)::int` }).from(s.tournaments)) as [{ n: number }];
   if (n > 0) return;
+  await insertExamples(db);
+}
+
+export async function exampleCounts(db: DB): Promise<{ tournaments: number; matches: number; players: number }> {
+  const res = await db.execute(sql`select
+    (select count(*)::int from ${s.tournaments} where example) as tournaments,
+    (select count(*)::int from ${s.openMatches} where example) as matches,
+    (select count(*)::int from ${s.players} where phone like 'example:%') as players`);
+  // postgres-js returns the rows; PGlite wraps them in { rows }
+  const rows = ("rows" in res ? res.rows : res) as { tournaments: number; matches: number; players: number }[];
+  return rows[0]!;
+}
+
+/**
+ * Add the Azizi Dubai examples (all flagged `example`), unless some are already there.
+ * The organizer's password hash comes from DEMO_ORG_PASSWORD_HASH (never stored in the repo).
+ */
+export async function insertExamples(db: DB): Promise<boolean> {
+  const [{ e }] = (await db.select({ e: sql<number>`count(*)::int` }).from(s.tournaments).where(sql`${s.tournaments.example}`)) as [{ e: number }];
+  if (e > 0) return false;
 
   const tournaments = seedTournaments();
   const st = createStore({ tournaments: tournaments.map(R.toApplyTournament) });
@@ -60,11 +77,12 @@ export async function seedDemoIfEmpty(db: DB) {
 
   await db.transaction(async tx => {
     const q = tx as unknown as DB;
-    await q.insert(s.players).values([...st.players.values()].map(R.fromPlayer));
+    // the organizer account may already exist (examples removed and loaded again): keep it as is
+    await q.insert(s.players).values([...st.players.values()].map(R.fromPlayer)).onConflictDoNothing();
     await q.insert(s.organizers).values({
       playerId: DEMO_ORGANIZER.id, club: DEMO_ORGANIZER.club, email: DEMO_ORGANIZER.email,
       passwordHash: process.env.DEMO_ORG_PASSWORD_HASH || null, approvedAt: new Date(),
-    });
+    }).onConflictDoNothing();
     await q.insert(s.tournaments).values(tournaments);
     await q.insert(s.tournamentOrganizers).values(tournaments.map(t => ({ tournamentId: t.id, playerId: DEMO_ORGANIZER.id, role: "full" as const })));
     await q.insert(s.slugHistory).values(Object.entries(SEED_SLUG_HISTORY).map(([oldSlug, slug]) => ({
@@ -76,5 +94,24 @@ export async function seedDemoIfEmpty(db: DB) {
     await persist(q, st, null);
     st.players = players;
     await q.insert(s.openMatches).values([...ms.matches.values()].map(R.fromMatch));
+  });
+  return true;
+}
+
+/** Delete every example tournament, match and example player, with everything attached to them. */
+export async function removeExamples(db: DB) {
+  await db.transaction(async tx => {
+    const ids = sql`(select id from ${s.tournaments} where example)`;
+    // children before parents: invites → matches → teams → entries → registrations …
+    for (const t of [s.activityLog, s.invites, s.matches, s.teams, s.entries, s.registrations, s.shareChannels, s.slugHistory,
+      s.tournamentOrganizers, s.linkEvents, s.groups]) {
+      await tx.execute(sql`delete from ${t} where tournament_id in ${ids}`);
+    }
+    await tx.execute(sql`delete from ${s.tournaments} where example`);
+    await tx.execute(sql`delete from ${s.openMatches} where example`);
+    // example players that nothing real points to any more
+    await tx.execute(sql`delete from ${s.players} p where p.phone like 'example:%'
+      and not exists (select 1 from ${s.entries} e where e.player_id = p.id)
+      and not exists (select 1 from ${s.teams} t where t.right_player_id = p.id or t.left_player_id = p.id)`);
   });
 }
