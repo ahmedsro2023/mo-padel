@@ -23,7 +23,12 @@ export const PHOTOS = {
   blueCourt: u("photo-1646649853703-7645147474ba"),
   /** Woman on a blue court — unsplash.com/photos/qBXveRormj0 */
   player: u("photo-1767128890954-20ce481be8f0"),
+  /** Mo Padel's own community nights on outdoor courts in Dubai (public/photos) */
+  community: "/photos/community-night.webp",
+  celebration: "/photos/social-celebration.webp",
+  socialGroup: "/photos/social-group.webp",
+  mixedPair: "/photos/mixed-pair.webp",
 } as const;
 
 /** Covers organizers can pick when they don't upload their own. */
-export const COVER_CHOICES = [PHOTOS.indoor, PHOTOS.hitting, PHOTOS.overhead, PHOTOS.rackets, PHOTOS.blueCourt, PHOTOS.racketCourt];
+export const COVER_CHOICES = [PHOTOS.community, PHOTOS.celebration, PHOTOS.mixedPair, PHOTOS.indoor, PHOTOS.hitting, PHOTOS.overhead, PHOTOS.rackets, PHOTOS.blueCourt, PHOTOS.racketCourt];

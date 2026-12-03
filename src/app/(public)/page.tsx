@@ -18,7 +18,7 @@ export default async function HomePage() {
       <Intro tagline={t.site.heroKicker} />
       {/* Hero: the court itself, with the two ways in */}
       <section className="relative -mt-[72px] overflow-hidden pt-[72px]">
-        <Image src={PHOTOS.hero} alt="" fill priority sizes="100vw" className="object-cover" />
+        <Image src={PHOTOS.community} alt="" fill priority sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-[linear-gradient(200deg,rgb(10_26_92/0.35)_0%,rgb(22_56_232/0.78)_55%,rgb(10_26_92/0.96)_100%)]" />
         <Container className="relative py-14 text-white md:py-24">
           <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold backdrop-blur-md">
@@ -106,7 +106,7 @@ export default async function HomePage() {
       <Container className="mt-20" >
         <section className="glass-dark relative grid overflow-hidden rounded-[36px] md:grid-cols-2">
           <div className="relative min-h-60 md:order-2 md:min-h-full">
-            <Image src={PHOTOS.indoor} alt="" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
+            <Image src={PHOTOS.celebration} alt="" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-ink/80 to-transparent md:bg-gradient-to-l" />
           </div>
           <div className="relative p-7 md:p-10">
