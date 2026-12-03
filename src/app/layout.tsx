@@ -44,7 +44,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <div className="mesh" aria-hidden="true"><i /><i /><i /></div>
           <div className="relative z-[1] flex min-h-dvh flex-col">
             <SiteHeader />
-            <div className="flex-1 pb-[calc(110px+env(safe-area-inset-bottom))] md:pb-0">{children}</div>
+            <div className="flex-1">{children}</div>
             <SiteFooter />
             <MobileTabBar loggedIn={!!me} organizer={!!org} />
           </div>

@@ -15,7 +15,7 @@ export const en: Dict = {
   status: { draft: "Draft", pending_review: "In review", open: "Sign-up open", running: "Live now", closed: "Finished", full: "Full" },
   t: {
     when: "When", where: "Where", level: "Level", teams: "Teams",
-    format: "Format", match: "Match", teamCap: "Team rating cap", prize: "Prizes", none: "None", tba: "To be announced",
+    organizer: "Organizer", format: "Format", match: "Match", teamCap: "Team rating cap", prize: "Prizes", none: "None", tba: "To be announced",
     link: "Link", details: "Details", placesLeft: "places left", champion: "Champions", running: "Matches are being played now",
     applySoon: "Signing up from here opens in the next step of the app",
   },
@@ -24,6 +24,12 @@ export const en: Dict = {
   share: {
     copy: "Copy link", copied: "Link copied", whatsapp: "Send on WhatsApp", share: "Share tournament",
     copyFallback: "Select the link and copy it",
+  },
+  legal: { privacy: "Privacy", terms: "Terms", updated: "Last updated {date}" },
+  homeEmpty: {
+    title: "No tournaments open yet",
+    sub: "The first tournaments are on their way. Meanwhile you can join an open match, or create a tournament if you organize.",
+    matches: "See open matches", organize: "Create a tournament",
   },
   notFound: { title: "This link doesn't work", sub: "The tournament may have been removed, or the link has a typo. Ask the organizer to send it again.", cta: "See all tournaments" },
   back: "Back",

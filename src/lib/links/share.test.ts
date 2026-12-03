@@ -11,6 +11,13 @@ describe("shortCode", () => {
     }
   });
 
+  it("never returns a reserved page name", () => {
+    const seq = [..."terms"].map(ch => "abcdefghjkmnpqrstuvwxyz23456789".indexOf(ch) / 31 + 0.001);
+    let i = 0;
+    const rnd = () => (i < seq.length ? seq[i++]! : 0);
+    expect(shortCode(rnd)).toBe("aaaaa");
+  });
+
   it("is deterministic with an injected random source", () => {
     expect(shortCode(() => 0)).toBe("aaaaa");
   });

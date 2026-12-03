@@ -33,14 +33,16 @@ export default async function HomePage() {
               {t.site.heroOrganizer} <Icon name="back" className="size-4 ltr:rotate-180" />
             </Link>
           </div>
-          <dl className="mt-10 flex flex-wrap gap-3">
-            {[[stats.players, t.site.statPlayers], [stats.tournaments, t.site.statTournaments], [stats.clubs, t.site.statClubs]].map(([n, l]) => (
+          {/* real counts only, and only once there is something to count */}
+          {stats.tournaments > 0 && <dl className="mt-10 flex flex-wrap gap-3">
+            {([[stats.players, t.site.statPlayers], [stats.tournaments, t.site.statTournaments], [stats.clubs, t.site.statClubs]] as [number, string][])
+              .filter(([n]) => n > 0).map(([n, l]) => (
               <div key={String(l)} className="rounded-2xl border border-white/20 bg-white/10 px-4 py-2.5 backdrop-blur-md">
                 <dt className="sr-only">{l}</dt>
                 <dd><b className="num font-display text-2xl" dir="ltr">{n}</b> <span className="text-sm text-white/80">{l}</span></dd>
               </div>
             ))}
-          </dl>
+          </dl>}
         </Container>
       </section>
 
@@ -69,9 +71,20 @@ export default async function HomePage() {
       <Container className="mt-14">
         <SectionHead title={t.site.upcomingTitle} sub={t.site.upcomingSub}
           action={<Link href="/tournaments" className="btn btn-ghost btn-sm flex-none">{t.site.seeAll}</Link>} />
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {upcoming.map(x => <TournamentCard key={x.id} tournament={x} />)}
-        </div>
+        {upcoming.length > 0 ? (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {upcoming.map(x => <TournamentCard key={x.id} tournament={x} />)}
+          </div>
+        ) : (
+          <div className="glass rounded-[30px] p-8 text-center md:p-12">
+            <h3 className="text-xl font-bold">{t.homeEmpty.title}</h3>
+            <p className="mx-auto mt-2 max-w-lg text-muted">{t.homeEmpty.sub}</p>
+            <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link href="/matches" className="btn btn-neon">{t.homeEmpty.matches}</Link>
+              <Link href="/org/login" className="btn btn-ghost">{t.homeEmpty.organize}</Link>
+            </div>
+          </div>
+        )}
       </Container>
 
       {/* Players: a real sequence, so it is numbered */}

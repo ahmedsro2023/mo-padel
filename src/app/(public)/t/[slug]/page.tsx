@@ -60,7 +60,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
     [t.t.match, t.matchFormat[x.matchFormat]],
     [t.t.teamCap, x.teamCap ? <Ltr key="c">{r1(x.teamCap)}</Ltr> : t.t.none],
     [t.t.prize, x.prize ?? t.t.tba],
-    [t.org.manage, x.organizerName],
+    [t.t.organizer, x.organizerName],
   ];
 
   return (

@@ -140,7 +140,8 @@ export async function siteStats() {
   const db = await getDb();
   const [r] = await db.select({
     tournaments: sql<number>`(select count(*) from ${s.tournaments})::int`,
-    players: sql<number>`((select count(*) from ${s.players}) + (select coalesce(sum(${s.tournaments.offlineTeams}), 0) * 2 from ${s.tournaments}))::int`,
+    // accounts that actually exist (players added outside the app are not counted)
+    players: sql<number>`(select count(*) from ${s.players})::int`,
     clubs: sql<number>`(select count(distinct ${s.tournaments.venue}) from ${s.tournaments})::int`,
   }).from(sql`(select 1) as one`);
   return r!;
