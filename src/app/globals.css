@@ -35,21 +35,23 @@
   --font-sans: var(--font-jakarta), var(--font-plex-ar), system-ui, sans-serif;
 }
 
+@layer base {
 html, body { background: var(--base); color: var(--ink); }
 body { font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
 h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; letter-spacing: -0.01em; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; border-radius: 12px; }
 .num { font-variant-numeric: tabular-nums; }
+}
 
-.shell {
+@layer components {
+.wrap {
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px));
 }
+@media (min-width: 768px) { .wrap { padding-left: 24px; padding-right: 24px; } }
 
 /* living mesh */
 .mesh { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-.shell { position: relative; z-index: 1; }
 .mesh i { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .55; animation: drift 22s ease-in-out infinite alternate; }
 .mesh i:nth-child(1) { width: 60vmax; height: 60vmax; background: #9db6ff; inset-block-start: -25vmax; inset-inline-start: -20vmax; }
 .mesh i:nth-child(2) { width: 45vmax; height: 45vmax; background: #c9d6ff; inset-block-end: -15vmax; inset-inline-end: -15vmax; animation-delay: -8s; }
@@ -101,6 +103,7 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; letter-spacin
 
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+}
 
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 @media (prefers-reduced-transparency: reduce) {

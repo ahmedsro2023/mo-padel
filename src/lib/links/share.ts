@@ -10,12 +10,13 @@ export const channelUrl = (slug: string, channel: string) =>
   `${tournamentUrl(slug)}?via=${encodeURIComponent(cleanSlug(channel))}`;
 export const whatsappShareUrl = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
 
-const LOCALE = "ar-EG-u-nu-latn";
+/** Arabic keeps Latin digits (CLAUDE.md §13). Times are always Cairo time. */
+export const intlLocale = (locale: string) => (locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB");
 const TZ = "Africa/Cairo";
-export const fmtDay = (d: Date) =>
-  new Intl.DateTimeFormat(LOCALE, { weekday: "long", day: "numeric", month: "long", timeZone: TZ }).format(d);
-export const fmtTime = (d: Date) =>
-  new Intl.DateTimeFormat(LOCALE, { hour: "numeric", minute: "2-digit", timeZone: TZ }).format(d);
+export const fmtDay = (d: Date, locale = "ar") =>
+  new Intl.DateTimeFormat(intlLocale(locale), { weekday: "long", day: "numeric", month: "long", timeZone: TZ }).format(d);
+export const fmtTime = (d: Date, locale = "ar") =>
+  new Intl.DateTimeFormat(intlLocale(locale), { hour: "numeric", minute: "2-digit", timeZone: TZ }).format(d);
 export const r1 = (n: number) => n.toFixed(1);
 
 export interface ShareInput {
@@ -30,16 +31,28 @@ export interface ShareInput {
   channel?: string;
 }
 
-/** The WhatsApp announcement. The link goes last so WhatsApp builds the preview from it. */
-export function shareText(t: ShareInput): string {
+/** The WhatsApp announcement, in the organizer's language. The link goes last so WhatsApp builds the preview from it. */
+export function shareText(t: ShareInput, locale = "ar"): string {
   const left = Math.max(0, t.capacity - t.confirmedTeams);
-  const places = left === 0 ? "الأماكن كملت، سجّل في قايمة الانتظار" : `فاضل ${left} أماكن`;
   const url = t.channel ? channelUrl(t.slug, t.channel) : tournamentUrl(t.slug);
+  const range = `${r1(t.levelMin)}–${r1(t.levelMax)}`;
+  if (locale === "en") {
+    const places = left === 0 ? "Full, join the waitlist" : `${left} places left`;
+    return [
+      `🎾 ${t.name}`,
+      `🗓️ ${fmtDay(t.startsAt, "en")} at ${fmtTime(t.startsAt, "en")}`,
+      `📍 ${t.venue}`,
+      `Level ${range} · ${t.capacity} teams · ${places}`,
+      "Sign up here 👇",
+      url,
+    ].join("\n");
+  }
+  const places = left === 0 ? "الأماكن كملت، سجّل في قايمة الانتظار" : `فاضل ${left} أماكن`;
   return [
     `🎾 ${t.name}`,
     `🗓️ ${fmtDay(t.startsAt)} الساعة ${fmtTime(t.startsAt)}`,
     `📍 ${t.venue}`,
-    `مستوى ${r1(t.levelMin)}–${r1(t.levelMax)} · ${t.capacity} فريق · ${places}`,
+    `مستوى ${range} · ${t.capacity} فريق · ${places}`,
     "سجّل من هنا 👇",
     url,
   ].join("\n");

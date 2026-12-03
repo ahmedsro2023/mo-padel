@@ -1,0 +1,26 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { CreateForm } from "@/components/org/CreateForm";
+import { Container } from "@/components/ui";
+import { getT } from "@/i18n/server";
+import { currentOrganizer } from "@/lib/auth/current";
+import { COVER_CHOICES } from "@/lib/data/photos";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return { title: t.org.newTitle };
+}
+
+export default async function NewTournamentPage() {
+  const t = await getT();
+  const org = await currentOrganizer();
+  if (!org) redirect("/org/login");
+  return (
+    <main>
+      <Container className="mt-6 max-w-3xl">
+        <h1 className="mb-5 text-3xl font-extrabold">{t.org.newTitle}</h1>
+        <CreateForm venueDefault={org.organizer.club} covers={COVER_CHOICES} />
+      </Container>
+    </main>
+  );
+}
