@@ -12,11 +12,23 @@ import * as R from "./rows";
 import * as s from "./schema";
 import { persist } from "./uow";
 
-/** On first start of an empty database only: removing the examples later never brings them back by itself. */
+/**
+ * First start of a brand-new database only (no tournaments and no organizer yet).
+ * Once an organizer exists, removing the examples never brings them back by itself.
+ * Two server instances may start together: the loser hits the unique keys and simply stops.
+ */
 export async function seedDemoIfEmpty(db: DB) {
-  const [{ n }] = (await db.select({ n: sql<number>`count(*)::int` }).from(s.tournaments)) as [{ n: number }];
-  if (n > 0) return;
-  await insertExamples(db);
+  const [{ t, o }] = (await db.select({
+    t: sql<number>`(select count(*)::int from ${s.tournaments})`,
+    o: sql<number>`(select count(*)::int from ${s.organizers})`,
+  }).from(sql`(select 1) as one`)) as [{ t: number; o: number }];
+  if (t > 0 || o > 0) return;
+  try {
+    await insertExamples(db);
+  } catch (e) {
+    const code = (e as { code?: string; cause?: { code?: string } }).code ?? (e as { cause?: { code?: string } }).cause?.code;
+    if (code !== "23505") throw e; // another instance loaded them first
+  }
 }
 
 export async function exampleCounts(db: DB): Promise<{ tournaments: number; matches: number; players: number }> {

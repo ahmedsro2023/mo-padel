@@ -101,6 +101,8 @@ describe("examples", () => {
     expect((await db.select().from(s.players).where(eq(s.players.id, real.id)))).toHaveLength(1);
     // the organizer account survives, so loading again doesn't need a new password
     expect(await db.select().from(s.organizers)).toHaveLength(1);
+    await seedDemoIfEmpty(db); // an organizer exists: removed examples stay removed
+    expect((await exampleCounts(db)).tournaments).toBe(0);
     expect(await insertExamples(db)).toBe(true);
     expect(await insertExamples(db)).toBe(false);
     expect((await exampleCounts(db)).tournaments).toBe(6);
