@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { createMatchAction } from "@/app/actions/matches";
 import { useT } from "@/i18n/client";
 import { Field, Primary } from "../auth/LoginFlow";
+import { intlLocale, UTC_OFFSET } from "@/lib/region";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -26,7 +27,7 @@ export function NewMatchForm({ myRating }: { myRating: number }) {
   const chip = (on: boolean) =>
     `flex-none rounded-full border px-4 py-2 text-sm font-semibold whitespace-nowrap ${on ? "border-ink bg-ink text-white" : "border-ink/10 bg-white"}`;
   const dayName = (d: Date, i: number) => i === 0 ? t.matches.today : i === 1 ? t.matches.tomorrow
-    : new Intl.DateTimeFormat(t.locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { weekday: "long" }).format(d);
+    : new Intl.DateTimeFormat(intlLocale(t.locale), { weekday: "long" }).format(d);
 
   return (
     <form noValidate className="flex flex-col gap-4" onSubmit={e => {
@@ -35,7 +36,7 @@ export function NewMatchForm({ myRating }: { myRating: number }) {
       if (venue.trim().length < 2) return setError(t.matches.err.venue);
       start(async () => {
         const r = await createMatchAction({
-          venue, court, startsAt: `${date}T${time}:00+02:00`, levelMin: any ? 0 : lo, levelMax: any ? 7 : hi, note, join,
+          venue, court, startsAt: `${date}T${time}:00${UTC_OFFSET}`, levelMin: any ? 0 : lo, levelMax: any ? 7 : hi, note, join,
         });
         if (r && !r.ok) setError((t.matches.err as Record<string, string>)[r.error] ?? t.org.invalid);
       });

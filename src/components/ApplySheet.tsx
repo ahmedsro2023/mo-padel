@@ -8,13 +8,15 @@ import { fill } from "@/i18n";
 import { useT } from "@/i18n/client";
 import type { Warning } from "@/lib/apply/rules";
 import { whatsappShareUrl } from "@/lib/links/share";
-import { Field, LoginFlow, Primary, type LoginStep } from "./auth/LoginFlow";
+import { AuthFlow } from "./auth/AuthFlow";
+import { Field, Primary } from "./auth/LoginFlow";
 import { LevelPicker, SidePicker } from "./pickers";
 import { Sheet, Steps } from "./Sheet";
 import { Icon, Ltr } from "./ui";
+import { PHONE_FLAG, PHONE_PLACEHOLDER } from "@/lib/region";
 
 export interface SheetTournament { id: string; name: string; levelMin: number; levelMax: number; teamCap: number | null }
-type Step = LoginStep | "mode" | "review" | "done";
+type Step = "auth" | "mode" | "review" | "done";
 type Mode = ApplyDraft["mode"];
 const r1 = (n: number) => n.toFixed(1);
 
@@ -29,7 +31,7 @@ export function ApplySheet({ open, onClose, me: initialMe, tournament, channelKe
   const t = useT();
   const router = useRouter();
   const [me, setMe] = useState<ProfileDraft | null>(initialMe);
-  const [step, setStep] = useState<Step>(initialMe ? "mode" : "phone");
+  const [step, setStep] = useState<Step>(initialMe ? "mode" : "auth");
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -84,13 +86,13 @@ export function ApplySheet({ open, onClose, me: initialMe, tournament, channelKe
     router.refresh();
   });
 
-  const flow: Step[] = initialMe ? ["mode", "review"] : ["phone", "code", "profile", "mode", "review"];
+  const flow: Step[] = initialMe ? ["mode", "review"] : ["auth", "mode", "review"];
   const idx = flow.indexOf(step);
   const err = error && <p role="alert" className="mt-2 text-[13px] font-semibold text-[#c42a43]">{error}</p>;
 
   let body: ReactNode = null;
-  if (step === "phone" || step === "code" || step === "profile") body = (
-    <LoginFlow onStep={setStep} onDone={m => { setMe(m); router.refresh(); go("mode"); }} />
+  if (step === "auth") body = (
+    <AuthFlow onDone={m => { setMe(m); router.refresh(); go("mode"); }} />
   );
 
   if (step === "mode") body = (
@@ -117,8 +119,8 @@ export function ApplySheet({ open, onClose, me: initialMe, tournament, channelKe
         <div className="mt-4 flex flex-col gap-3">
           <div>
             <label htmlFor="pp" className="block text-sm font-semibold">{t.apply.partnerPhone}</label>
-            <Field ltr prefix="🇪🇬">
-              <input id="pp" type="tel" inputMode="numeric" placeholder="01xxxxxxxxx" maxLength={14} value={partnerPhone}
+            <Field ltr prefix={PHONE_FLAG}>
+              <input id="pp" type="tel" inputMode="numeric" placeholder={PHONE_PLACEHOLDER} maxLength={14} value={partnerPhone}
                 onChange={e => lookup(e.target.value.replace(/[^\d+٠-٩]/g, ""))}
                 className="min-w-0 flex-1 bg-transparent py-3.5 text-[17px] outline-none" />
             </Field>

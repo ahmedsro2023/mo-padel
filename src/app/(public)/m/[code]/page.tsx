@@ -5,6 +5,7 @@ import { fmtDay, fmtTime } from "@/components/format";
 import { Court } from "@/components/matches/Court";
 import { MatchActions } from "@/components/matches/MatchActions";
 import { bandLabel, courtLabels } from "@/components/matches/MatchCard";
+import { ExampleNote, ExampleTag } from "@/components/StatusPill";
 import { Container, Icon } from "@/components/ui";
 import { fill } from "@/i18n";
 import { getT } from "@/i18n/server";
@@ -47,6 +48,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
       </Container>
       <Container className="mt-3 grid gap-6 md:grid-cols-[1fr_360px] md:items-start">
         <section className="glass rounded-[30px] p-5 md:p-7">
+          {m.example && <div className="mb-4 flex flex-col gap-2"><div><ExampleTag /></div><ExampleNote kind="match" /></div>}
           {sp.new === "1" && <p className="mb-4 rounded-2xl bg-neon px-4 py-2.5 text-sm font-bold text-ink">{t.org.readyTitle}</p>}
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -63,7 +65,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
 
         <aside className="md:sticky md:top-24">
           <MatchActions
-            matchId={m.id} matchUrl={url}
+            matchId={m.id} matchUrl={url} example={m.example}
             me={me ? { name: me.name, rating: me.rating, side: me.side } : null}
             mySeat={m.mySeat} myHold={m.myHold ? { token: m.myHold.token, expiresAt: m.myHold.expiresAt.toISOString() } : null}
             partnerSeatOpen={partnerOpen} open={m.open} seats={m.seats} claim={claim}

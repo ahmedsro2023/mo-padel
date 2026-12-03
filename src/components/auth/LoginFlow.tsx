@@ -6,6 +6,7 @@ import { fill } from "@/i18n";
 import { useT } from "@/i18n/client";
 import { LevelPicker, SidePicker } from "../pickers";
 import { Ltr } from "../ui";
+import { displayPhone, PHONE_FLAG, PHONE_PLACEHOLDER } from "@/lib/region";
 
 export type LoginStep = "phone" | "code" | "profile";
 const DEFAULT_PROFILE: ProfileDraft = { name: "", rating: 3.0, side: "right" };
@@ -68,8 +69,8 @@ export function LoginFlow({ onDone, onStep, title, sub, saveLabel }: {
       <h2 className="text-xl font-bold">{title ?? t.auth.phoneTitle}</h2>
       <p className="mt-1 text-sm text-muted">{sub ?? t.auth.phoneSub}</p>
       <label htmlFor="ph" className="sr-only">{t.auth.phoneLabel}</label>
-      <Field ltr prefix="🇪🇬">
-        <input id="ph" data-autofocus type="tel" inputMode="numeric" autoComplete="tel-national" placeholder="01xxxxxxxxx"
+      <Field ltr prefix={PHONE_FLAG}>
+        <input id="ph" data-autofocus type="tel" inputMode="numeric" autoComplete="tel-national" placeholder={PHONE_PLACEHOLDER}
           maxLength={14} value={phoneInput} onChange={e => setPhoneInput(e.target.value.replace(/[^\d+٠-٩ ]/g, ""))}
           className="min-w-0 flex-1 bg-transparent py-3.5 text-[17px] outline-none" />
       </Field>
@@ -82,7 +83,7 @@ export function LoginFlow({ onDone, onStep, title, sub, saveLabel }: {
     <form onSubmit={e => { e.preventDefault(); check(code); }} noValidate>
       <h2 className="text-xl font-bold">{t.auth.codeTitle}</h2>
       <p className="mt-1 text-sm text-muted">
-        {fill(t.auth.codeSub, { phone: "" })}<Ltr>{phone.replace("+20", "0")}</Ltr>{" "}
+        {fill(t.auth.codeSub, { phone: "" })}<Ltr>{displayPhone(phone)}</Ltr>{" "}
         <button type="button" onClick={() => setStep("phone")} className="underline">{t.auth.changePhone}</button>
       </p>
       <label htmlFor="otp" className="sr-only">{t.auth.codeLabel}</label>

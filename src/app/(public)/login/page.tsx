@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { LoginPanel } from "@/components/auth/LoginPanel";
+import { PlayerAuthPanel } from "@/components/auth/LoginPanel";
 import { LoginShell } from "@/components/auth/LoginShell";
 import { getT } from "@/i18n/server";
 import { currentPlayer } from "@/lib/auth/current";
@@ -21,7 +21,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (await currentPlayer()) redirect(next);
   return (
     <LoginShell photo={PHOTOS.hitting} title={t.me.loginTitle} sub={t.me.loginSub}>
-      <LoginPanel role="player" next={next} />
+      <PlayerAuthPanel start="login" next={next} />
       <p className="mt-6 border-t border-ink/10 pt-4 text-center text-sm text-muted">
         <Link href="/org/login" className="font-semibold text-blue underline">{t.site.heroOrganizer}</Link>
       </p>

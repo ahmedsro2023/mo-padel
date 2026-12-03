@@ -15,6 +15,7 @@ import { readTournament } from "@/lib/db/uow";
 import { currentPlayer } from "@/lib/auth/current";
 import { findById } from "@/lib/data/tournaments";
 import { levelGroup } from "@/lib/levels";
+import { displayPhone } from "@/lib/region";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -44,7 +45,7 @@ export default async function MePage() {
             </span>
             <div className="min-w-0">
               <h1 className="truncate text-xl font-extrabold">{me.name}</h1>
-              <p className="text-sm text-muted"><Ltr>{me.phone.replace("+20", "0")}</Ltr></p>
+              <p className="text-sm text-muted"><Ltr>{displayPhone(me.phone)}</Ltr></p>
             </div>
           </div>
           <div className="mt-5 text-center">

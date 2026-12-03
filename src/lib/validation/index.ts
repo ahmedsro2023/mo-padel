@@ -1,15 +1,17 @@
 import { z } from "zod";
 import { SLUG_MAX, SLUG_MIN, SLUG_RE, RESERVED_SLUGS } from "@/lib/links/slug";
+import { COUNTRY_CODE, MOBILE_RE } from "@/lib/region";
 
-export const EG_MOBILE = /^01[0125]\d{8}$/;
+export { MOBILE_RE } from "@/lib/region";
 
-/** Accepts 01x…, +201x…, 00201x…, with spaces or dashes. Returns E.164. */
+/** Accepts 05x…, 5x…, +9715x…, 009715x…, 9715x…, with spaces, dashes or Arabic digits. Returns E.164. */
 export function normalizePhone(input: string): string | null {
-  let d = input.replace(/[\s\-()]/g, "").replace(/[٠-٩]/g, c => String("٠١٢٣٤٥٦٧٨٩".indexOf(c)));
-  if (d.startsWith("+20")) d = "0" + d.slice(3);
-  else if (d.startsWith("0020")) d = "0" + d.slice(4);
-  else if (d.startsWith("20") && d.length === 12) d = "0" + d.slice(2);
-  return EG_MOBILE.test(d) ? `+20${d.slice(1)}` : null;
+  let d = input.replace(/[\s\-().]/g, "").replace(/[٠-٩]/g, c => String("٠١٢٣٤٥٦٧٨٩".indexOf(c)));
+  if (d.startsWith("+971")) d = "0" + d.slice(4);
+  else if (d.startsWith("00971")) d = "0" + d.slice(5);
+  else if (d.startsWith("971") && d.length === 12) d = "0" + d.slice(3);
+  else if (d.startsWith("5") && d.length === 9) d = "0" + d;
+  return MOBILE_RE.test(d) ? `${COUNTRY_CODE}${d.slice(1)}` : null;
 }
 
 export const phoneSchema = z

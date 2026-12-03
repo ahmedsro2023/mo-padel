@@ -5,8 +5,8 @@ import { useState, useTransition } from "react";
 import { acceptInviteAction } from "@/app/actions/apply";
 import type { Dict } from "@/i18n";
 import { useT } from "@/i18n/client";
-import { LoginFlow, type LoginStep } from "./auth/LoginFlow";
-import { Sheet, Steps } from "./Sheet";
+import { AuthFlow } from "./auth/AuthFlow";
+import { Sheet } from "./Sheet";
 import { Icon } from "./ui";
 
 type Blocked = keyof Dict["invite"]["err"] | null;
@@ -17,7 +17,7 @@ export function InviteAccept({ token, slug, loggedIn, blocked }: { token: string
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(blocked ? t.invite.err[blocked] : null);
   const [login, setLogin] = useState(false);
-  const [step, setStep] = useState<LoginStep>("phone");
+  const [step, setStep] = useState("details");
 
   const accept = () => start(async () => {
     const r = await acceptInviteAction(token);
@@ -40,8 +40,7 @@ export function InviteAccept({ token, slug, loggedIn, blocked }: { token: string
         <Icon name="check" /> {loggedIn ? t.invite.confirm : t.invite.confirmLogin}
       </button>
       <Sheet open={login} onClose={() => setLogin(false)} label={t.auth.login} stepKey={step}>
-        <Steps total={3} current={["phone", "code", "profile"].indexOf(step)} />
-        <LoginFlow onStep={setStep} onDone={() => { setLogin(false); accept(); }} />
+        <AuthFlow onStep={setStep} onDone={() => { setLogin(false); accept(); }} />
       </Sheet>
     </>
   );

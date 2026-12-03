@@ -3,7 +3,7 @@ import type { OtpRecord } from "@/lib/auth/otp";
 import type { PlaySide } from "@/lib/engine/pairing";
 
 /** In-memory mirror of the Drizzle tables the apply flow touches. Swapped for Postgres later. */
-export interface Player { id: string; phone: string; name: string; rating: number; side: PlaySide; claimedAt: Date | null; createdAt: Date }
+export interface Player { id: string; phone: string | null; name: string; rating: number; side: PlaySide; claimedAt: Date | null; createdAt: Date }
 export interface Registration { id: string; tournamentId: string; type: "single" | "team"; createdBy: string; channelKey: string | null; createdAt: Date }
 export type EntryStatus = "pending" | "approved" | "rejected" | "withdrawn";
 export interface Entry {

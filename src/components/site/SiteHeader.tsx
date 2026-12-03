@@ -41,7 +41,7 @@ export async function SiteHeader() {
                 <Link href="/login" aria-label={t.site.loginPlayer} className="btn btn-ghost grid size-10 place-items-center !p-0 sm:hidden">
                   <Icon name="user" />
                 </Link>
-                <Link href="/org/login" className="btn btn-neon btn-sm whitespace-nowrap max-sm:!px-3 max-sm:text-[13px]">{t.site.startOrganizer}</Link>
+                <Link href="/signup" className="btn btn-neon btn-sm whitespace-nowrap max-sm:!px-3 max-sm:text-[13px]">{t.signup.signUp}</Link>
               </>
             )}
           </div>

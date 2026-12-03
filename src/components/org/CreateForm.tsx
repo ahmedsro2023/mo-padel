@@ -10,6 +10,7 @@ import type { SlugCheck } from "@/lib/links/slug";
 import { suggestFormat } from "@/lib/validation";
 import { Field, Primary } from "../auth/LoginFlow";
 import { Icon } from "../ui";
+import { intlLocale, UTC_OFFSET } from "@/lib/region";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -46,7 +47,7 @@ export function CreateForm({ venueDefault, covers }: { venueDefault: string; cov
   const [pending, start] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const startsAt = `${date}T${time}:00+02:00`;
+  const startsAt = `${date}T${time}:00${UTC_OFFSET}`;
 
   // live slug: from the name unless the organizer edited it
   useEffect(() => {
@@ -118,7 +119,7 @@ export function CreateForm({ venueDefault, covers }: { venueDefault: string; cov
         <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto">
           {days.map(d => (
             <button key={ymd(d)} type="button" onClick={() => setDate(ymd(d))} className={chip(date === ymd(d))}>
-              {new Intl.DateTimeFormat("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "short" }).format(d)}
+              {new Intl.DateTimeFormat(intlLocale(t.locale), { weekday: "long", day: "numeric", month: "short" }).format(d)}
             </button>
           ))}
         </div>

@@ -1,4 +1,5 @@
 import { cleanSlug } from "./slug";
+import { intlLocale, TZ } from "@/lib/region";
 
 export const SITE = "https://mopadel.app";
 
@@ -10,9 +11,8 @@ export const channelUrl = (slug: string, channel: string) =>
   `${tournamentUrl(slug)}?via=${encodeURIComponent(cleanSlug(channel))}`;
 export const whatsappShareUrl = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
 
-/** Arabic keeps Latin digits (CLAUDE.md §13). Times are always Cairo time. */
-export const intlLocale = (locale: string) => (locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB");
-const TZ = "Africa/Cairo";
+/** Arabic keeps Latin digits (CLAUDE.md §13). Times are always Dubai time. */
+export { intlLocale };
 export const fmtDay = (d: Date, locale = "ar") =>
   new Intl.DateTimeFormat(intlLocale(locale), { weekday: "long", day: "numeric", month: "long", timeZone: TZ }).format(d);
 export const fmtTime = (d: Date, locale = "ar") =>

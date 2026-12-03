@@ -8,13 +8,16 @@ import { fill } from "@/i18n";
 import { useT } from "@/i18n/client";
 import { seatSide, type SeatKey } from "@/lib/matches/engine";
 import { whatsappShareUrl } from "@/lib/links/share";
-import { LoginFlow, type LoginStep } from "../auth/LoginFlow";
-import { Sheet, Steps } from "../Sheet";
+import { AuthFlow } from "../auth/AuthFlow";
+import { Sheet } from "../Sheet";
 import { Icon } from "../ui";
 import { Court, type SeatView } from "./Court";
+import { intlLocale, TZ } from "@/lib/region";
 
 interface Props {
   matchId: string;
+  /** example matches: no join, hold or claim */
+  example?: boolean;
   matchUrl: string;
   me: ProfileDraft | null;
   mySeat: SeatKey | null;
@@ -33,7 +36,7 @@ export function MatchActions(p: Props) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(p.claim?.expired ? t.matches.err.expired : null);
   const [login, setLogin] = useState<null | "join" | "claim">(null);
-  const [loginStep, setLoginStep] = useState<LoginStep>("phone");
+  const [loginStep, setLoginStep] = useState("details");
   const [me, setMe] = useState(p.me);
   const [preview, setPreview] = useState<Extract<PreviewResult, { ok: true }> | null>(null);
   const [holdUrl, setHoldUrl] = useState<string | null>(p.myHold ? `${p.matchUrl}?seat=${p.myHold.token}` : null);
@@ -42,7 +45,7 @@ export function MatchActions(p: Props) {
 
   const err = (code: string) => setError((t.matches.err as Record<string, string>)[code] ?? t.matches.err.not_found);
   const labels = { open: t.matches.open, held: t.matches.held, right: t.sides.right, left: t.sides.left, even: t.matches.even };
-  const timeOf = (iso: string) => new Intl.DateTimeFormat(t.locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo" }).format(new Date(iso));
+  const timeOf = (iso: string) => new Intl.DateTimeFormat(intlLocale(t.locale), { hour: "numeric", minute: "2-digit", timeZone: TZ }).format(new Date(iso));
 
   const findSeat = () => start(async () => {
     setError(null);
@@ -126,7 +129,7 @@ export function MatchActions(p: Props) {
             <button type="button" onClick={() => setConfirmLeave(true)} className="text-center text-sm text-muted underline">{t.matches.leave}</button>
           )}
         </>
-      ) : p.open > 0 && !(p.claim && !p.claim.expired) && (
+      ) : p.open > 0 && !p.example && !(p.claim && !p.claim.expired) && (
         <button type="button" disabled={pending} onClick={findSeat} className="btn btn-neon w-full">{pending ? "…" : t.matches.findSeat}</button>
       )}
 
@@ -152,8 +155,7 @@ export function MatchActions(p: Props) {
 
       {/* log in, then carry on with what they tapped */}
       <Sheet open={!!login} onClose={() => setLogin(null)} label={t.auth.login} stepKey={loginStep}>
-        <Steps total={3} current={["phone", "code", "profile"].indexOf(loginStep)} />
-        <LoginFlow onStep={setLoginStep} onDone={m => {
+        <AuthFlow onStep={setLoginStep} onDone={m => {
           setMe(m);
           const next = login;
           setLogin(null);

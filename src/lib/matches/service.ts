@@ -12,6 +12,8 @@ export interface OpenMatch extends MatchState {
   note: string;
   status: "open" | "cancelled";
   createdAt: Date;
+  /** demo content: shown with an "Example" tag and can't be joined */
+  example?: boolean;
 }
 
 export type MatchStore = Pick<Store, "players" | "id" | "now"> & { matches: Map<string, OpenMatch> };

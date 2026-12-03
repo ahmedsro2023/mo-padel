@@ -1,4 +1,5 @@
 import { translitWord } from "./translit";
+import { TZ } from "@/lib/region";
 
 export const SLUG_MIN = 3;
 export const SLUG_MAX = 32;
@@ -11,9 +12,9 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"] as const;
 
-/** Month of a date as Cairo sees it, so a 23:30 event never slips into the next month. */
-function cairoMonth(d: Date): (typeof MONTHS)[number] {
-  const m = Number(new Intl.DateTimeFormat("en-US", { month: "numeric", timeZone: "Africa/Cairo" }).format(d));
+/** Month of a date as Dubai sees it, so a 23:30 event never slips into the next month. */
+function localMonth(d: Date): (typeof MONTHS)[number] {
+  const m = Number(new Intl.DateTimeFormat("en-US", { month: "numeric", timeZone: TZ }).format(d));
   return MONTHS[m - 1]!;
 }
 
@@ -37,7 +38,7 @@ export function slugify(name: string, startsAt?: Date): string {
   const core = parts.slice(0, 3);
   if (core.length === 0) return "";
   if (startsAt) {
-    const mon = cairoMonth(startsAt);
+    const mon = localMonth(startsAt);
     if (!core.includes(mon)) core.push(mon);
   }
   return cleanSlug(core.join("-"));

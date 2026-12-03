@@ -7,7 +7,7 @@ import { ShareActions } from "@/components/ShareActions";
 import { StatusCard } from "@/components/StatusCard";
 import { TournamentActions } from "@/components/TournamentActions";
 import {CapacityBar, Container, Icon, Ltr } from "@/components/ui";
-import { StatusPill } from "@/components/StatusPill";
+import { ExampleNote, ExampleTag, StatusPill } from "@/components/StatusPill";
 import { fill } from "@/i18n";
 import { getT } from "@/i18n/server";
 import { myStatus } from "@/lib/apply/service";
@@ -77,7 +77,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
             <ShareActions url={url} text={text} dark />
           </div>
           <div className="mt-10 md:mt-16">
-            <StatusPill status={x.status} full={left === 0} onDark />
+            <div className="flex flex-wrap gap-1.5"><StatusPill status={x.status} full={left === 0} onDark />{x.example && <ExampleTag onDark />}</div>
             <h1 className="mt-3 max-w-3xl text-4xl leading-tight font-extrabold md:text-6xl">{x.name}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-white/85">
               <span className="flex items-center gap-1.5"><Icon name="calendar" className="size-4" />{fmtDay(x.startsAt, t.locale)} · <Ltr>{fmtTime(x.startsAt, t.locale)}</Ltr></span>
@@ -95,6 +95,8 @@ export default async function TournamentPage({ params, searchParams }: Props) {
             <Fact label={t.t.format}>{t.format[x.format]}</Fact>
             <Fact label={t.site.prize}>{x.prize ?? t.t.tba}</Fact>
           </dl>
+
+          {x.example && <ExampleNote kind="tournament" />}
 
           {status && me && (
             <StatusCard status={status} tournament={{ id: x.id, name: x.name }} meName={me.name}
@@ -146,7 +148,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
           <TournamentActions
             tournament={{ id: x.id, name: x.name, levelMin: x.levelMin, levelMax: x.levelMax, teamCap: x.teamCap }}
             me={me ? { name: me.name, rating: me.rating, side: me.side } : null}
-            canApply={x.status === "open"} applied={!!status && status.entryStatus !== "rejected"}
+            canApply={x.status === "open" && !x.example} applied={!!status && status.entryStatus !== "rejected"}
             placesLeft={left} url={url} text={text} channelKey={via} />
         </aside>
       </Container>

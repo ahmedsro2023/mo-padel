@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Mo Padel — padel tournaments",
     short_name: "Mo Padel",
-    description: "Padel tournaments and open matches in Egypt. Sign up with your phone.",
+    description: "Padel tournaments and open matches in Dubai. Sign up with your phone.",
     start_url: "/",
     display: "standalone",
     dir: "ltr",

@@ -67,7 +67,7 @@ export async function submitApply(d: ApplyDraft): Promise<SubmitResult> {
   const me = await currentPlayer();
   if (!me) return { ok: false, error: "login" };
   const t = await tournamentRow(d.tournamentId);
-  if (!t) return { ok: false, error: "not_open" };
+  if (!t || t.example) return { ok: false, error: "not_open" };
   const channelKey = d.channelKey ? d.channelKey.slice(0, 40) : null;
 
   let r;

@@ -3,15 +3,16 @@ import { applySchema, createTournamentSchema, normalizePhone, suggestFormat } fr
 
 describe("normalizePhone", () => {
   it.each([
-    ["01001234567", "+201001234567"],
-    ["010 0123 4567", "+201001234567"],
-    ["+201112345678", "+201112345678"],
-    ["00201212345678", "+201212345678"],
-    ["201512345678", "+201512345678"],
-    ["٠١٠٠١٢٣٤٥٦٧", "+201001234567"],
+    ["0501234567", "+971501234567"],
+    ["050 123 4567", "+971501234567"],
+    ["501234567", "+971501234567"],
+    ["+971551234567", "+971551234567"],
+    ["00971561234567", "+971561234567"],
+    ["971581234567", "+971581234567"],
+    ["٠٥٢١٢٣٤٥٦٧", "+971521234567"],
   ])("%s → %s", (input, out) => expect(normalizePhone(input)).toBe(out));
 
-  it.each(["0131234567", "01312345678", "0100123456", "1001234567", ""])("rejects %s", input =>
+  it.each(["0511234567", "0591234567", "050123456", "05012345678", "01001234567", ""])("rejects %s", input =>
     expect(normalizePhone(input)).toBeNull());
 });
 
@@ -35,8 +36,8 @@ describe("createTournamentSchema", () => {
 describe("applySchema", () => {
   const tid = "7f2b4c1e-8f3a-4c55-9b1e-2a6d5c4b3a21";
   it("normalises the partner phone", () => {
-    const r = applySchema.parse({ mode: "phone", tournamentId: tid, partnerPhone: "01001234567" });
-    expect(r.mode === "phone" && r.partnerPhone).toBe("+201001234567");
+    const r = applySchema.parse({ mode: "phone", tournamentId: tid, partnerPhone: "0501234567" });
+    expect(r.mode === "phone" && r.partnerPhone).toBe("+971501234567");
   });
   it("rejects a bad partner phone", () => {
     expect(applySchema.safeParse({ mode: "phone", tournamentId: tid, partnerPhone: "123" }).success).toBe(false);

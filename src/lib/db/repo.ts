@@ -26,11 +26,6 @@ export async function organizerOf(playerId: string) {
   return r ? { playerId: r.playerId, club: r.club, approvedAt: r.approvedAt } : null;
 }
 
-export async function addOrganizer(playerId: string, club: string) {
-  const db = await getDb();
-  await db.insert(s.organizers).values({ playerId, club, approvedAt: new Date() }).onConflictDoNothing();
-}
-
 export async function getOtp(phone: string): Promise<OtpRecord | undefined> {
   const db = await getDb();
   const [r] = await db.select().from(s.otpCodes).where(eq(s.otpCodes.phone, phone));

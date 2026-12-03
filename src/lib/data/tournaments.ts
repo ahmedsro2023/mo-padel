@@ -3,6 +3,7 @@ import { applicationWarnings, type Warning } from "@/lib/apply/rules";
 import { getDb } from "@/lib/db/client";
 import { toApplyTournament } from "@/lib/db/rows";
 import * as s from "@/lib/db/schema";
+import { examplesHidden } from "@/lib/examples";
 import type { SlugLookup, TeamView, TournamentStatus, TournamentView } from "./types";
 
 /** Read side for pages, straight from Postgres. */
@@ -30,6 +31,7 @@ export async function listTournaments(f: ListFilter = {}): Promise<TournamentVie
   const order: Record<string, number> = { running: 0, open: 1, closed: 2 };
   const rows = await selectViews(and(
     inArray(s.tournaments.status, f.status ? [f.status] : ["open", "running", "closed"]),
+    examplesHidden() ? eq(s.tournaments.example, false) : undefined,
     f.level == null ? undefined : and(sql`${s.tournaments.levelMin} <= ${f.level}`, sql`${s.tournaments.levelMax} + 0.05 >= ${f.level}`),
   ));
   return rows.sort((a, b) => order[a.status]! - order[b.status]! || +a.startsAt - +b.startsAt);

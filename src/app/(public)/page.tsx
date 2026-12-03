@@ -28,7 +28,7 @@ export default async function HomePage() {
           </h1>
           <p className="mt-4 max-w-xl text-base text-white/85 md:text-lg">{t.site.heroSub}</p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <Link href="/login" className="btn btn-neon">{t.site.heroPlayer}</Link>
+            <Link href="/signup" className="btn btn-neon">{t.site.heroPlayer}</Link>
             <Link href="/org/login" className="btn border border-white/30 bg-white/10 text-white backdrop-blur-md">
               {t.site.heroOrganizer} <Icon name="back" className="size-4 ltr:rotate-180" />
             </Link>

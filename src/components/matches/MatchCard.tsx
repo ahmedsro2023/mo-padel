@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { fmtTime, r1 } from "@/components/format";
 import { Icon } from "@/components/ui";
+import { ExampleTag } from "@/components/StatusPill";
 import { fill } from "@/i18n";
 import { getT } from "@/i18n/server";
 import type { MatchView } from "@/lib/data/matches";
@@ -29,7 +30,10 @@ export async function MatchCard({ match: m }: { match: MatchView }) {
             <Icon name="pin" className="inline size-3.5 align-[-2px]" /> {m.venue}{m.court ? ` · ${fill(t.matches.court, { c: m.court })}` : ""}
           </p>
         </div>
-        <span className="flex-none rounded-full bg-[#e6ecff] px-2.5 py-1 text-xs font-bold text-blue"><bdi dir="ltr">{await bandLabel(m)}</bdi></span>
+        <div className="flex flex-none flex-col items-end gap-1">
+          <span className="rounded-full bg-[#e6ecff] px-2.5 py-1 text-xs font-bold text-blue"><bdi dir="ltr">{await bandLabel(m)}</bdi></span>
+          {m.example && <ExampleTag />}
+        </div>
       </header>
       <Court seats={m.seats} pA={m.pA} labels={labels} />
       <footer className="flex items-center justify-between gap-3">

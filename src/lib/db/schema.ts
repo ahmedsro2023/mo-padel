@@ -20,8 +20,8 @@ export const orgRole = pgEnum("org_role", ["full", "scorer"]);
 
 export const players = pgTable("players", {
   id: id(),
-  /** E.164, e.g. +201001234567 */
-  phone: text("phone").notNull().unique(),
+  /** E.164, e.g. +971501234567. Null for organizer-only and example accounts. */
+  phone: text("phone").unique(),
   name: text("name").notNull(),
   rating: numeric("rating", { precision: 2, scale: 1, mode: "number" }).notNull(),
   side: sideEnum("side").notNull().default("both"),
@@ -34,6 +34,10 @@ export const players = pgTable("players", {
 export const organizers = pgTable("organizers", {
   playerId: uuid("player_id").primaryKey().references(() => players.id),
   club: text("club").notNull().default(""),
+  /** organizers log in with email + password (players use phone + code) */
+  email: text("email").unique(),
+  /** scrypt$N$r$p$salt$hash — never the password itself */
+  passwordHash: text("password_hash"),
   approvedAt: timestamp("approved_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
@@ -62,6 +66,8 @@ export const tournaments = pgTable("tournaments", {
   /** teams the organizer registered outside the app */
   offlineTeams: smallint("offline_teams").notNull().default(0),
   champion: text("champion"),
+  /** demo content: shown with an "Example" tag, can't be applied to; hidden when SHOW_EXAMPLES=0 */
+  example: boolean("example").notNull().default(false),
   createdAt: createdAt(),
 }, t => [index("tournaments_status_starts_idx").on(t.status, t.startsAt)]);
 
@@ -205,5 +211,6 @@ export const openMatches = pgTable("open_matches", {
   levelMax: numeric("level_max", { precision: 2, scale: 1, mode: "number" }).notNull(),
   seats: jsonb("seats").$type<Record<"aRight" | "aLeft" | "bRight" | "bLeft", SeatJson>>().notNull(),
   status: text("status", { enum: ["open", "cancelled"] }).notNull().default("open"),
+  example: boolean("example").notNull().default(false),
   createdAt: createdAt(),
 }, t => [index("open_matches_starts_idx").on(t.status, t.startsAt)]);

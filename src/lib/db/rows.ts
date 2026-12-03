@@ -45,11 +45,11 @@ const freezeSeat = (x: Seat): s.SeatJson => (x.kind === "hold" ? { ...x, expires
 
 export const toMatch = (r: typeof s.openMatches.$inferSelect): OpenMatch => ({
   id: r.id, code: r.code, createdBy: r.createdBy, venue: r.venue, court: r.court, note: r.note, status: r.status,
-  createdAt: r.createdAt, startsAt: r.startsAt, levelMin: r.levelMin, levelMax: r.levelMax,
+  example: r.example, createdAt: r.createdAt, startsAt: r.startsAt, levelMin: r.levelMin, levelMax: r.levelMax,
   seats: Object.fromEntries(Object.entries(r.seats).map(([k, v]) => [k, reviveSeat(v)])) as Record<SeatKey, Seat>,
 });
 export const fromMatch = (m: OpenMatch): typeof s.openMatches.$inferInsert => ({
   id: m.id, code: m.code, createdBy: m.createdBy, venue: m.venue, court: m.court, note: m.note, status: m.status,
-  createdAt: m.createdAt, startsAt: m.startsAt, levelMin: m.levelMin, levelMax: m.levelMax,
+  example: m.example ?? false, createdAt: m.createdAt, startsAt: m.startsAt, levelMin: m.levelMin, levelMax: m.levelMax,
   seats: Object.fromEntries(Object.entries(m.seats).map(([k, v]) => [k, freezeSeat(v)])) as Record<SeatKey, s.SeatJson>,
 });

@@ -2,6 +2,7 @@ import { and, eq, gt, lte, sql } from "drizzle-orm";
 import type { SeatView } from "@/components/matches/Court";
 import { matchIdForHold, readMatches } from "@/lib/db/uow";
 import * as s from "@/lib/db/schema";
+import { examplesHidden } from "@/lib/examples";
 import { openSeats, predictA, SEATS, type SeatKey } from "@/lib/matches/engine";
 import type { MatchStore, OpenMatch } from "@/lib/matches/service";
 
@@ -20,6 +21,7 @@ export interface MatchView {
   mySeat: SeatKey | null;
   myHold: { seat: SeatKey; token: string; expiresAt: Date } | null;
   creatorName: string;
+  example: boolean;
 }
 
 const initials = (n: string) => n.split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase();
@@ -43,7 +45,7 @@ export function toView(ms: MatchStore, m: OpenMatch, meId: string | null): Match
   return {
     id: m.id, code: m.code, venue: m.venue, court: m.court, note: m.note, startsAt: m.startsAt,
     levelMin: m.levelMin, levelMax: m.levelMax, seats, pA: predictA(m, now), open: openSeats(m, now).length,
-    mySeat, myHold, creatorName: ms.players.get(m.createdBy)?.name ?? "",
+    mySeat, myHold, creatorName: ms.players.get(m.createdBy)?.name ?? "", example: !!m.example,
   };
 }
 
@@ -53,6 +55,7 @@ export async function listMatches(tab: MatchTab, meId: string | null, atLevel?: 
   const now = new Date();
   const ms = await readMatches(and(
     eq(s.openMatches.status, "open"),
+    examplesHidden() ? eq(s.openMatches.example, false) : undefined,
     tab === "past" ? lte(s.openMatches.startsAt, now) : gt(s.openMatches.startsAt, now),
     atLevel == null ? undefined : and(sql`${s.openMatches.levelMin} <= ${atLevel}`, sql`${s.openMatches.levelMax} + 0.05 >= ${atLevel}`),
     tab === "mine" && meId ? sql`jsonb_path_exists(${s.openMatches.seats}, '$.* ? (@.player.id == $me)', jsonb_build_object('me', ${meId}::text))` : undefined,

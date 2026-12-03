@@ -175,7 +175,7 @@ describe("withdraw and decide", () => {
     s.tournaments.get("t1")!.approvalMode = "manual";
     const a = player("+201000000001", "A", 3.4);
     const b = player("+201000000002", "B", 3.4, "left");
-    apply(s, a.id, { tournamentId: "t1", mode: "phone", partnerPhone: b.phone });
+    apply(s, a.id, { tournamentId: "t1", mode: "phone", partnerPhone: b.phone! });
     const entries = [...s.entries.values()];
     expect(entries.every(x => x.status === "pending")).toBe(true);
     decide(s, "org1", entries[0]!.id, true);
@@ -188,7 +188,7 @@ describe("withdraw and decide", () => {
     s.tournaments.get("t1")!.approvalMode = "manual";
     const a = player("+201000000001", "A", 3.4);
     const b = player("+201000000002", "B", 3.4, "left");
-    apply(s, a.id, { tournamentId: "t1", mode: "phone", partnerPhone: b.phone });
+    apply(s, a.id, { tournamentId: "t1", mode: "phone", partnerPhone: b.phone! });
     const [ea, eb] = [...s.entries.values()];
     decide(s, "org1", ea!.id, true);
     decide(s, "org1", eb!.id, false);

@@ -7,7 +7,7 @@ import * as s from "./schema";
 import { seedDemoIfEmpty } from "./seed-demo";
 import { matchIdForHold, readMatches, readTournament, writeMatch, writePlayers, writeTournament } from "./uow";
 
-const NIGHT = "6d0c6b7a-1f2e-4b3c-9a8d-000000000002"; // league, auto approval, 2.0–2.9, 6 offline teams of 8
+const NIGHT = "6d0c6b7a-1f2e-4b3c-9a8d-0000000000a2"; // Meydan Friday Night: league, auto, 2.0–2.9, 3 offline + 2 teams of 8
 let db: DB;
 
 beforeAll(async () => {
@@ -24,11 +24,11 @@ describe("demo data in a real Postgres", () => {
     const ts = await db.select().from(s.tournaments);
     expect(ts).toHaveLength(6);
     const teams = await db.select().from(s.teams);
-    expect(teams.filter(t => t.status === "in")).toHaveLength(5);
+    expect(teams.filter(t => t.status === "in")).toHaveLength(7);
     const pending = await db.select().from(s.entries).where(eq(s.entries.status, "pending"));
     expect(pending.length).toBeGreaterThanOrEqual(4);
     const ms = await readMatches(undefined, [], db);
-    expect(ms.matches.size).toBe(4);
+    expect(ms.matches.size).toBe(6);
   });
 });
 
@@ -67,7 +67,7 @@ describe("open matches persisted", () => {
   it("joins with a smart seat and stores a hold that can be found by its token", async () => {
     const me = await signUp("+201555000010", "Hotel", 4.5, "left");
     const ms = await readMatches(undefined, [], db);
-    const maadi = [...ms.matches.values()].find(m => m.venue === "Maadi Padel Club")!;
+    const maadi = [...ms.matches.values()].find(m => m.venue.startsWith("Azizi Beach Oasis"))!;
     const j = await writeMatch(maadi.id, [me.id], m => joinMatch(m, me.id, maadi.id), db);
     expect(j).toMatchObject({ ok: true });
     const h = await writeMatch(maadi.id, [me.id], m => holdSeat(m, me.id, maadi.id), db);

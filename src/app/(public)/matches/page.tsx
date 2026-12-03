@@ -6,6 +6,7 @@ import { Container, Icon } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { currentPlayer } from "@/lib/auth/current";
 import { listMatches, type MatchTab } from "@/lib/data/matches";
+import { TZ } from "@/lib/region";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -13,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const TABS: MatchTab[] = ["open", "mine", "past"];
-const cairoDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(d);
+const localDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
 
 export default async function MatchesPage({ searchParams }: { searchParams: Promise<{ tab?: string; lvl?: string }> }) {
   const t = await getT();
@@ -23,11 +24,11 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
   const atMine = !!me && sp.lvl === "1";
   const list = await listMatches(tab, me?.id ?? null, atMine ? me!.rating : null);
 
-  const today = cairoDay(new Date());
-  const tomorrow = cairoDay(new Date(Date.now() + 86_400_000));
+  const today = localDay(new Date());
+  const tomorrow = localDay(new Date(Date.now() + 86_400_000));
   const groups = new Map<string, typeof list>();
   for (const m of list) {
-    const k = cairoDay(m.startsAt);
+    const k = localDay(m.startsAt);
     groups.set(k, [...(groups.get(k) ?? []), m]);
   }
   const dayLabel = (k: string, d: Date) => (k === today ? t.matches.today : k === tomorrow ? t.matches.tomorrow : fmtDay(d, t.locale));

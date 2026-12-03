@@ -3,13 +3,13 @@ import type { Locale } from "@/i18n";
 /** Plain-language privacy policy and terms, kept in step with what the app actually stores. */
 export interface LegalDoc { title: string; intro: string; sections: { h: string; p: string[] }[] }
 
-const UPDATED = new Date("2026-12-03T12:00:00+02:00");
+const UPDATED = new Date("2026-12-03T12:00:00+04:00");
 export const LEGAL_UPDATED = UPDATED;
 
 export const PRIVACY: Record<Locale, LegalDoc> = {
   en: {
     title: "Privacy policy",
-    intro: "Mo Padel is a platform for padel tournaments and open matches in Egypt. This page explains what we keep about you, why, and who can see it.",
+    intro: "Mo Padel is a platform for padel tournaments and open matches in Dubai, UAE. This page explains what we keep about you, why, and who can see it.",
     sections: [
       { h: "What we keep", p: [
         "Your mobile number, your name, your level (0–7) and the side you play.",
@@ -45,7 +45,7 @@ export const PRIVACY: Record<Locale, LegalDoc> = {
   },
   ar: {
     title: "سياسة الخصوصية",
-    intro: "مو بدل منصة لبطولات البادل والماتشات المفتوحة في مصر. الصفحة دي بتوضح إحنا بنحتفظ بإيه عنك، وليه، ومين يقدر يشوفه.",
+    intro: "مو بدل منصة لبطولات البادل والماتشات المفتوحة في دبي، الإمارات. الصفحة دي بتوضح إحنا بنحتفظ بإيه عنك، وليه، ومين يقدر يشوفه.",
     sections: [
       { h: "بنحتفظ بإيه", p: [
         "رقم موبايلك، واسمك، ومستواك (من 0 لـ 7)، والجنب اللي بتلعب عليه.",
@@ -87,7 +87,7 @@ export const TERMS: Record<Locale, LegalDoc> = {
     intro: "By using Mo Padel you agree to these terms. They are short on purpose.",
     sections: [
       { h: "Your account", p: [
-        "One account per person, on your own Egyptian mobile number.",
+        "One account per person, on your own UAE mobile number.",
         "Choose your level honestly. Organizers and other players rely on it to make fair games.",
       ] },
       { h: "Tournaments", p: [
@@ -117,7 +117,7 @@ export const TERMS: Record<Locale, LegalDoc> = {
     intro: "باستخدامك لمو بدل إنت موافق على الشروط دي. قصيرة عن قصد.",
     sections: [
       { h: "حسابك", p: [
-        "حساب واحد لكل شخص، على رقم موبايلك المصري.",
+        "حساب واحد لكل شخص، على رقم موبايلك الإماراتي.",
         "اختار مستواك بأمانة. المنظمين واللاعيبة بيعتمدوا عليه عشان الماتشات تبقى عادلة.",
       ] },
       { h: "البطولات", p: [

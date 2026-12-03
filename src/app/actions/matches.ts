@@ -26,6 +26,7 @@ export async function previewJoin(matchId: string): Promise<PreviewResult> {
   if (!m) return { ok: false, error: "not_found" };
   const p = { id: me.id, rating: me.rating, side: me.side };
   const block = joinCheck(m, p, s.now());
+  if (m.example) return { ok: false, error: "example" };
   if (block) return { ok: false, error: block };
   const c = bestSeat(m, p, s.now())!;
   const nameAt = (k: SeatKey) => { const x = m.seats[k]; return x.kind === "player" ? s.players.get(x.player.id)?.name ?? null : null; };
@@ -42,7 +43,7 @@ export async function joinAction(matchId: string) {
   const me = await currentPlayer();
   if (!me) return { ok: false as const, error: "login" };
   if (!isId(matchId)) return { ok: false as const, error: "not_found" };
-  const r = await writeMatch(matchId, [me.id], ms => joinMatch(ms, me.id, matchId));
+  const r = await writeMatch(matchId, [me.id], ms => (ms.matches.get(matchId)?.example ? { ok: false as const, error: "example" } : joinMatch(ms, me.id, matchId)));
   revalidatePath("/matches");
   return r;
 }
@@ -51,7 +52,7 @@ export async function holdAction(matchId: string) {
   const me = await currentPlayer();
   if (!me) return { ok: false as const, error: "login" };
   if (!isId(matchId)) return { ok: false as const, error: "not_found" };
-  const r = await writeMatch(matchId, [me.id], ms => holdSeat(ms, me.id, matchId));
+  const r = await writeMatch(matchId, [me.id], ms => (ms.matches.get(matchId)?.example ? { ok: false as const, error: "example" } : holdSeat(ms, me.id, matchId)));
   revalidatePath("/matches");
   return r.ok ? { ok: true as const, token: r.token, expiresAt: r.expiresAt.toISOString() } : r;
 }
@@ -61,7 +62,7 @@ export async function claimAction(token: string) {
   if (!me) return { ok: false as const, error: "login" };
   const matchId = await matchIdForHold(token);
   if (!matchId) return { ok: false as const, error: "invalid" };
-  const r = await writeMatch(matchId, [me.id], ms => claimHold(ms, me.id, token));
+  const r = await writeMatch(matchId, [me.id], ms => (ms.matches.get(matchId)?.example ? { ok: false as const, error: "example" } : claimHold(ms, me.id, token)));
   revalidatePath("/matches");
   return r;
 }
