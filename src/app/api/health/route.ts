@@ -51,6 +51,8 @@ export async function GET() {
     // not secret: the project ref is also in the dashboard URL (supabase.com/dashboard/project/<ref>)
     project: (url.match(/\/\/postgres\.([a-z0-9]+):/i) ?? [])[1] ?? null,
     region: (url.match(/@aws-\d+-([a-z0-9-]+)\.pooler/i) ?? [])[1] ?? null,
+    // aws-0 / aws-1: must match the host in the project's Connect dialog
+    poolerHost: (url.match(/@(aws-\d+)-[a-z0-9-]+\.pooler/i) ?? [])[1] ?? null,
     passwordLength: (() => { try { return decodeURIComponent(new URL(url).password).length; } catch { return null; } })(),
     deployedCommit: (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 7) || null,
   } : undefined;
