@@ -48,6 +48,11 @@ export async function GET() {
     hasSpacesOrQuotes: /[\s"'`]/.test(url),
     stillHasPlaceholder: /\[?YOUR-(DATABASE-)?PASSWORD\]?/i.test(url),
     port: (url.match(/:(\d{4,5})\//) ?? [])[1] ?? null,
+    // not secret: the project ref is also in the dashboard URL (supabase.com/dashboard/project/<ref>)
+    project: (url.match(/\/\/postgres\.([a-z0-9]+):/i) ?? [])[1] ?? null,
+    region: (url.match(/@aws-\d+-([a-z0-9-]+)\.pooler/i) ?? [])[1] ?? null,
+    passwordLength: (() => { try { return decodeURIComponent(new URL(url).password).length; } catch { return null; } })(),
+    deployedCommit: (process.env.VERCEL_GIT_COMMIT_SHA ?? "").slice(0, 7) || null,
   } : undefined;
   return NextResponse.json({ ok, db, env, urlShape, hint: hint || undefined, detail }, { status: ok ? 200 : 503 });
 }
