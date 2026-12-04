@@ -26,7 +26,7 @@ async function open(): Promise<DB> {
     const postgres = (await import("postgres")).default;
     // Supabase's transaction pooler does not support prepared statements, and pipelined queries
     // (several on one connection at once) can hang there waiting for the client: one query at a time per connection.
-    db = drizzle(postgres(url, { prepare: false, max: 5, max_pipeline: 1, idle_timeout: 20 }), { schema }) as unknown as DB;
+    db = drizzle(postgres(url, { prepare: false, max: 5, max_pipeline: 1, idle_timeout: 20, connect_timeout: 10 }), { schema }) as unknown as DB;
   } else {
     if (process.env.NODE_ENV === "production") throw new Error("DATABASE_URL must be set in production");
     db = await openPglite(process.env.PGLITE_DIR ?? path.join(process.cwd(), ".pglite"));

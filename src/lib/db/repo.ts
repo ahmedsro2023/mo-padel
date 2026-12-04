@@ -23,7 +23,7 @@ export async function playerByPhone(phone: string): Promise<Player | null> {
 export async function organizerOf(playerId: string) {
   const db = await getDb();
   const [r] = await db.select().from(s.organizers).where(eq(s.organizers.playerId, playerId));
-  return r ? { playerId: r.playerId, club: r.club, approvedAt: r.approvedAt } : null;
+  return r ? { playerId: r.playerId, club: r.club, approvedAt: r.approvedAt, admin: !!r.isAdmin } : null;
 }
 
 export async function getOtp(phone: string): Promise<OtpRecord | undefined> {

@@ -19,15 +19,21 @@ const cookieOpts = (maxAgeMs: number) => ({
 });
 
 /** Cached per request: the header, page and actions all ask. */
-export const currentPlayer = cache(async (): Promise<Player | null> => {
+const sessionPlayerId = cache(async (): Promise<string | null> => {
   const tok = (await cookies()).get(SESSION_COOKIE)?.value;
-  const s = tok ? verifySession(tok, authSecret()) : null;
-  return s ? playerById(s.playerId) : null;
+  return (tok ? verifySession(tok, authSecret()) : null)?.playerId ?? null;
 });
 
+export const currentPlayer = cache(async (): Promise<Player | null> => {
+  const id = await sessionPlayerId();
+  return id ? playerById(id) : null;
+});
+
+/** Player and organizer rows are read side by side: one round trip to the database instead of two. */
 export const currentOrganizer = cache(async () => {
-  const me = await currentPlayer();
-  const org = me ? await organizerOf(me.id) : null;
+  const id = await sessionPlayerId();
+  if (!id) return null;
+  const [me, org] = await Promise.all([currentPlayer(), organizerOf(id)]);
   return me && org ? { player: me, organizer: org } : null;
 });
 

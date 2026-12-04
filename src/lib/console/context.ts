@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { isAdmin } from "@/lib/auth/accounts";
 import { currentOrganizer } from "@/lib/auth/current";
 import { listAllTournaments, listByOrganizer } from "@/lib/data/tournaments";
 import { getDb } from "@/lib/db/client";
@@ -12,7 +11,7 @@ export async function consoleContext(next: string, ex?: string) {
   const org = await currentOrganizer();
   if (!org) redirect(`/login?next=${encodeURIComponent(next)}`);
   const db = await getDb();
-  const admin = await isAdmin(db, org.player.id);
+  const admin = org.organizer.admin;
   const all = admin ? await listAllTournaments() : await listByOrganizer(org.player.id);
   const real = all.filter(t => !t.example);
   const examples = ex === "1" ? true : ex === "0" ? false : real.length === 0;
