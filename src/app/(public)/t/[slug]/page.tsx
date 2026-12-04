@@ -19,6 +19,7 @@ import { findBySlug, listTeams, seriesOf } from "@/lib/data/tournaments";
 import { isAdmin } from "@/lib/auth/accounts";
 import { signupClosed } from "@/lib/apply/service";
 import { getDb } from "@/lib/db/client";
+import { hasLive } from "@/lib/live/service";
 import { venueById } from "@/lib/data/venues";
 import { EventTags } from "@/components/StatusPill";
 import { placesLeft, type TournamentView } from "@/lib/data/types";
@@ -62,6 +63,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
   // a draft is only for its organizer (and the admin)
   if (x.status === "draft" && !(me && (me.id === x.organizerId || (await isAdmin(await getDb(), me.id))))) notFound();
   const closed = signupClosed({ closesAt: x.applicationsCloseAt }, new Date());
+  const live = (await hasLive(await getDb(), [x.id])).has(x.id);
   const social = x.playType === "social";
   const rules = !social && x.rules?.trim() ? x.rules.trim() : null;
   const f = filled(x);
@@ -119,6 +121,14 @@ export default async function TournamentPage({ params, searchParams }: Props) {
           </dl>
 
           {x.example && <ExampleNote kind="tournament" />}
+
+          {live && (
+            <Link href={`/t/${x.slug}/live`} className="flex items-center gap-3 rounded-[22px] bg-ink px-4 py-3.5 text-white">
+              <span className="relative flex size-3"><span className="absolute inline-flex size-full animate-ping rounded-full bg-neon opacity-75" /><span className="relative inline-flex size-3 rounded-full bg-neon" /></span>
+              <span className="flex-1"><b className="block">{t.live.publicLink}</b><span className="text-sm text-white/75">{t.live.watch}</span></span>
+              <Icon name="chevron" className="size-5 rtl:rotate-180" />
+            </Link>
+          )}
 
           {series.length > 1 && (
             <nav aria-label={t.ev.categories}>

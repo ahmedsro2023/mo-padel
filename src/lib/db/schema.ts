@@ -104,6 +104,8 @@ export const tournaments = pgTable("tournaments", {
   category: text("category"),
   /** social: how players sign up — alone, as a pair, or either */
   socialEntry: text("social_entry", { enum: ["solo", "pairs", "both"] }).notNull().default("solo"),
+  /** social live day: format, scoring, courts (see lib/engine/social LiveConfig) */
+  liveConfig: jsonb("live_config").$type<Record<string, unknown>>(),
   createdAt: createdAt(),
 }, t => [index("tournaments_status_starts_idx").on(t.status, t.startsAt), index("tournaments_series_idx").on(t.seriesId)]);
 
@@ -275,3 +277,34 @@ export const openMatches = pgTable("open_matches", {
   example: boolean("example").notNull().default(false),
   createdAt: createdAt(),
 }, t => [index("open_matches_starts_idx").on(t.status, t.startsAt)]);
+
+/** Players on the day of a social event: signed-up players plus walk-ins the organizer adds. */
+export const livePlayers = pgTable("live_players", {
+  id: id(),
+  tournamentId: uuid("tournament_id").notNull().references(() => tournaments.id),
+  /** null = walk-in without an account */
+  playerId: uuid("player_id").references(() => players.id),
+  name: text("name").notNull(),
+  rating: numeric("rating", { precision: 2, scale: 1, mode: "number" }).notNull(),
+  checkedIn: boolean("checked_in").notNull().default(false),
+  /** false = left early; no more rounds, results stay */
+  active: boolean("active").notNull().default(true),
+  createdAt: createdAt(),
+}, t => [uniqueIndex("live_players_player_idx").on(t.tournamentId, t.playerId)]);
+
+/** One match on one court in one round. Scores null until entered. */
+export const liveMatches = pgTable("live_matches", {
+  id: id(),
+  tournamentId: uuid("tournament_id").notNull().references(() => tournaments.id),
+  round: smallint("round").notNull(),
+  court: smallint("court").notNull(),
+  a1: uuid("a1").notNull().references(() => livePlayers.id),
+  a2: uuid("a2").notNull().references(() => livePlayers.id),
+  b1: uuid("b1").notNull().references(() => livePlayers.id),
+  b2: uuid("b2").notNull().references(() => livePlayers.id),
+  scoreA: smallint("score_a"),
+  scoreB: smallint("score_b"),
+  /** bumped on every score change, so two phones can't overwrite each other */
+  version: integer("version").notNull().default(0),
+  createdAt: createdAt(),
+}, t => [uniqueIndex("live_matches_slot_idx").on(t.tournamentId, t.round, t.court)]);

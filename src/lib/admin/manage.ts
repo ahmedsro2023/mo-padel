@@ -83,7 +83,7 @@ export async function deletePlayer(db: DB, playerId: string): Promise<{ ok: true
 }
 
 /** Everything that hangs off a tournament, children before parents. */
-const TOURNAMENT_CHILDREN = [s.activityLog, s.invites, s.matches, s.teams, s.entries, s.registrations, s.shareChannels,
+const TOURNAMENT_CHILDREN = [s.liveMatches, s.livePlayers, s.activityLog, s.invites, s.matches, s.teams, s.entries, s.registrations, s.shareChannels,
   s.slugHistory, s.tournamentOrganizers, s.linkEvents, s.groups] as const;
 
 export async function deleteTournament(db: DB, tournamentId: string) {

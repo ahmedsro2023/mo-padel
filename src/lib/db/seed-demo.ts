@@ -127,7 +127,7 @@ export async function removeExamples(db: DB) {
   await db.transaction(async tx => {
     const ids = sql`(select id from ${s.tournaments} where example)`;
     // children before parents: invites → matches → teams → entries → registrations …
-    for (const t of [s.activityLog, s.invites, s.matches, s.teams, s.entries, s.registrations, s.shareChannels, s.slugHistory,
+    for (const t of [s.liveMatches, s.livePlayers, s.activityLog, s.invites, s.matches, s.teams, s.entries, s.registrations, s.shareChannels, s.slugHistory,
       s.tournamentOrganizers, s.linkEvents, s.groups]) {
       await tx.execute(sql`delete from ${t} where tournament_id in ${ids}`);
     }
