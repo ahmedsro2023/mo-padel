@@ -72,6 +72,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
                 <Link href={`/t/${x.slug}`} className="btn border border-white/30 bg-white/10 btn-sm text-white">{t.org.openPublic}</Link>
                 <Link href={`/org/t/${x.id}/edit`} className="btn border border-white/30 bg-white/10 btn-sm text-white">{t.admin.editTournament}</Link>
                 {x.playType === "social" && <Link href={`/org/t/${x.id}/live`} className="btn btn-neon btn-sm"><Icon name="ball" /> {t.live.open}</Link>}
+                {x.playType !== "social" && <Link href={`/org/t/${x.id}/draw`} className="btn btn-neon btn-sm"><Icon name="trophy" /> {t.draw.open}</Link>}
               </div>
             </div>
           </section>

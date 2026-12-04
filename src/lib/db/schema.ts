@@ -106,6 +106,9 @@ export const tournaments = pgTable("tournaments", {
   socialEntry: text("social_entry", { enum: ["solo", "pairs", "both"] }).notNull().default("solo"),
   /** social live day: format, scoring, courts (see lib/engine/social LiveConfig) */
   liveConfig: jsonb("live_config").$type<Record<string, unknown>>(),
+  /** draw settings (lib/engine/draw DrawOptions) and when the organizer published it */
+  drawConfig: jsonb("draw_config").$type<Record<string, unknown>>(),
+  drawPublishedAt: timestamp("draw_published_at", { withTimezone: true }),
   createdAt: createdAt(),
 }, t => [index("tournaments_status_starts_idx").on(t.status, t.startsAt), index("tournaments_series_idx").on(t.seriesId)]);
 
@@ -234,6 +237,12 @@ export const matches = pgTable("matches", {
   sets: jsonb("sets").$type<{ a: number; b: number }[]>(),
   winnerTeamId: uuid("winner_team_id").references(() => teams.id),
   version: integer("version").notNull().default(0),
+  /** knockout: the winner goes to this match, in slot a or b */
+  nextMatchId: uuid("next_match_id"),
+  nextSlot: text("next_slot", { enum: ["a", "b"] }),
+  /** knockout slots filled from the groups or league: "1A", "2B", "3#1" (best third), "L2" */
+  sourceA: text("source_a"),
+  sourceB: text("source_b"),
 });
 
 /** Append-only. Rendered in the viewer's language from action + payload. */
