@@ -151,3 +151,8 @@ export async function siteStats() {
   }).from(sql`(select 1) as one`);
   return r!;
 }
+
+/** Admin: every tournament, newest first. */
+export async function listAllTournaments(): Promise<TournamentView[]> {
+  return selectViews(undefined, "created");
+}

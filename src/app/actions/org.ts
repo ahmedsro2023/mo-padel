@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { decide } from "@/lib/apply/service";
+import { isAdmin } from "@/lib/auth/accounts";
 import { currentOrganizer } from "@/lib/auth/current";
 import { COVER_CHOICES } from "@/lib/data/photos";
 import { channelsOf, findById, takenSlugs } from "@/lib/data/tournaments";
@@ -143,7 +144,8 @@ export async function createTournament(d: CreateDraft): Promise<CreateResult> {
 async function ownTournament(tournamentId: string) {
   const org = await currentOrganizer();
   const rec = org ? await findById(tournamentId) : null;
-  return org && rec && rec.organizerId === org.player.id ? { org, rec } : null;
+  if (!org || !rec) return null;
+  return rec.organizerId === org.player.id || (await isAdmin(await getDb(), org.player.id)) ? { org, rec } : null;
 }
 
 export async function decideAction(tournamentId: string, entryId: string, approve: boolean) {

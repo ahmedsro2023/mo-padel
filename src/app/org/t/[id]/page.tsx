@@ -10,7 +10,9 @@ import {CapacityBar, Container, Icon, Ltr } from "@/components/ui";
 import { StatusPill } from "@/components/StatusPill";
 import { fill } from "@/i18n";
 import { getT } from "@/i18n/server";
+import { isAdmin } from "@/lib/auth/accounts";
 import { currentOrganizer } from "@/lib/auth/current";
+import { getDb } from "@/lib/db/client";
 import { PHOTOS } from "@/lib/data/photos";
 import { channelsOf, findById, listRequests, listTeams } from "@/lib/data/tournaments";
 import { placesLeft } from "@/lib/data/types";
@@ -30,7 +32,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
   if (!org) redirect(`/login?next=/org/t/${id}`);
   const x = await findById(id);
   if (!x) notFound();
-  if (x.organizerId !== org.player.id) return <Container className="mt-10"><p className="glass rounded-[26px] p-8 text-center">{t.org.notYours}</p></Container>;
+  if (x.organizerId !== org.player.id && !(await isAdmin(await getDb(), org.player.id))) return <Container className="mt-10"><p className="glass rounded-[26px] p-8 text-center">{t.org.notYours}</p></Container>;
   const created = (await searchParams).created === "1";
   const [requests, teams] = await Promise.all([listRequests(x.id), listTeams(x.id)]);
   const pending = requests.filter(r => r.status === "pending");
@@ -67,6 +69,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
                 <a href={whatsappShareUrl(text)} target="_blank" rel="noopener" className="btn btn-neon flex-1 sm:flex-none"><Icon name="wa" /> {t.share.whatsapp}</a>
                 <ShareActions url={url} text={text} dark copyOnly />
                 <Link href={`/t/${x.slug}`} className="btn border border-white/30 bg-white/10 btn-sm text-white">{t.org.openPublic}</Link>
+                <Link href={`/org/t/${x.id}/edit`} className="btn border border-white/30 bg-white/10 btn-sm text-white">{t.admin.editTournament}</Link>
               </div>
             </div>
           </section>

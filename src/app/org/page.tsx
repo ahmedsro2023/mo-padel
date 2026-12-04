@@ -47,6 +47,7 @@ export default async function OrgDashboard() {
           </div>
           <div className="flex gap-2">
             <Link href="/org/new" className="btn btn-neon"><Icon name="plus" /> {t.org.newCta}</Link>
+            {admin && <Link href="/org/admin" className="btn btn-ink">{t.admin.link}</Link>}
             <form action={logout}><button className="btn btn-ghost">{t.auth.logout}</button></form>
           </div>
         </div>
