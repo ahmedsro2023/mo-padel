@@ -18,7 +18,7 @@ import { getT } from "@/i18n/server";
 import { isAdmin } from "@/lib/auth/accounts";
 import { currentOrganizer } from "@/lib/auth/current";
 import { PHOTOS } from "@/lib/data/photos";
-import { listByOrganizer, pendingCount } from "@/lib/data/tournaments";
+import { listByOrganizer, pendingCounts } from "@/lib/data/tournaments";
 import { placesLeft } from "@/lib/data/types";
 import { shareText, tournamentUrl } from "@/lib/links/share";
 
@@ -31,9 +31,10 @@ export default async function OrgDashboard() {
   const t = await getT();
   const org = await currentOrganizer();
   if (!org) redirect("/login?next=/org");
-  const admin = await isAdmin(await getDb(), org.player.id);
-  const mine = await listByOrganizer(org.player.id);
-  const pend = await Promise.all(mine.map(x => pendingCount(x.id)));
+  const db = await getDb();
+  const [admin, mine, examples] = await Promise.all([isAdmin(db, org.player.id), listByOrganizer(org.player.id), exampleCounts(db)]);
+  const counts = await pendingCounts(mine.map(x => x.id));
+  const pend = mine.map(x => counts.get(x.id) ?? 0);
   const active = mine.filter(x => x.status === "open" || x.status === "running").length;
 
   return (
@@ -107,7 +108,7 @@ export default async function OrgDashboard() {
           </div>
         )}
         <div className="mt-10 grid gap-5 md:grid-cols-2">
-          <ExamplesCard counts={await exampleCounts(await getDb())} />
+          <ExamplesCard counts={examples} />
           <ChangePasswordForm />
           {admin && <AdminResetCard />}
         </div>

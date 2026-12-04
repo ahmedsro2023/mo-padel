@@ -120,11 +120,13 @@ export async function listRequests(tournamentId: string): Promise<RequestView[]>
     .sort((a, b) => Number(b.status === "pending") - Number(a.status === "pending"));
 }
 
-export async function pendingCount(tournamentId: string): Promise<number> {
+/** Pending requests for several tournaments in one query. */
+export async function pendingCounts(ids: string[]): Promise<Map<string, number>> {
+  if (!ids.length) return new Map();
   const db = await getDb();
-  const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(s.entries)
-    .where(and(eq(s.entries.tournamentId, tournamentId), eq(s.entries.status, "pending")));
-  return r?.n ?? 0;
+  const rows = await db.select({ id: s.entries.tournamentId, n: sql<number>`count(*)::int` }).from(s.entries)
+    .where(and(inArray(s.entries.tournamentId, ids), eq(s.entries.status, "pending"))).groupBy(s.entries.tournamentId);
+  return new Map(rows.map(r => [r.id, r.n]));
 }
 
 export async function takenSlugs(): Promise<Set<string>> {
