@@ -288,7 +288,7 @@ export const openMatches = pgTable("open_matches", {
   levelMin: numeric("level_min", { precision: 2, scale: 1, mode: "number" }).notNull(),
   levelMax: numeric("level_max", { precision: 2, scale: 1, mode: "number" }).notNull(),
   seats: jsonb("seats").$type<Record<"aRight" | "aLeft" | "bRight" | "bLeft", SeatJson>>().notNull(),
-  status: text("status", { enum: ["open", "cancelled"] }).notNull().default("open"),
+  status: text("status", { enum: ["pending", "open", "cancelled"] }).notNull().default("open"),
   example: boolean("example").notNull().default(false),
   createdAt: createdAt(),
 }, t => [index("open_matches_starts_idx").on(t.status, t.startsAt)]);

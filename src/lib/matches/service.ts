@@ -10,7 +10,8 @@ export interface OpenMatch extends MatchState {
   venue: string;
   court: string;
   note: string;
-  status: "open" | "cancelled";
+  /** pending = a player posted it and the organizer hasn't confirmed it yet */
+  status: "pending" | "open" | "cancelled";
   createdAt: Date;
   /** demo content: shown with an "Example" tag and can't be joined */
   example?: boolean;
@@ -29,6 +30,8 @@ export interface CreateInput {
   venue: string; court: string; startsAt: Date; levelMin: number; levelMax: number; note: string;
   /** seat the creator straight away */
   join: boolean;
+  /** organizers' matches go live at once; players' wait for confirmation */
+  approved?: boolean;
 }
 
 export function createMatch(s: MatchStore, creatorId: string, i: CreateInput):
@@ -40,7 +43,7 @@ export function createMatch(s: MatchStore, creatorId: string, i: CreateInput):
   while ([...s.matches.values()].some(m => m.code === code)) code = shortCode();
   const match: OpenMatch = {
     ...emptyMatch({ levelMin: i.levelMin, levelMax: i.levelMax, startsAt: i.startsAt }),
-    id: s.id(), code, createdBy: creatorId, venue: i.venue, court: i.court, note: i.note, status: "open", createdAt: s.now(),
+    id: s.id(), code, createdBy: creatorId, venue: i.venue, court: i.court, note: i.note, status: i.approved === false ? "pending" : "open", createdAt: s.now(),
   };
   if (i.join) {
     const block = joinCheck(match, me, s.now());

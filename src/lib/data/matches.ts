@@ -8,6 +8,7 @@ import type { MatchStore, OpenMatch } from "@/lib/matches/service";
 
 export interface MatchView {
   id: string;
+  status: "pending" | "open" | "cancelled";
   code: string;
   venue: string;
   court: string;
@@ -43,7 +44,7 @@ export function toView(ms: MatchStore, m: OpenMatch, meId: string | null): Match
     } else seats[k] = { kind: "open" };
   }
   return {
-    id: m.id, code: m.code, venue: m.venue, court: m.court, note: m.note, startsAt: m.startsAt,
+    id: m.id, status: m.status, code: m.code, venue: m.venue, court: m.court, note: m.note, startsAt: m.startsAt,
     levelMin: m.levelMin, levelMax: m.levelMax, seats, pA: predictA(m, now), open: openSeats(m, now).length,
     mySeat, myHold, creatorName: ms.players.get(m.createdBy)?.name ?? "", example: !!m.example,
   };

@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, ilike, inArray, isNotNull, like, not, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, ilike, inArray, isNotNull, like, not, or, sql, asc } from "drizzle-orm";
 import { withdraw } from "@/lib/apply/service";
 import type { DB } from "@/lib/db/client";
 import * as s from "@/lib/db/schema";
@@ -162,6 +162,16 @@ export async function listOpenMatches(db: DB, limit = 100, createdBy?: string) {
   }).from(s.openMatches).leftJoin(s.players, eq(s.players.id, s.openMatches.createdBy))
     .where(createdBy ? eq(s.openMatches.createdBy, createdBy) : undefined)
     .orderBy(desc(s.openMatches.startsAt)).limit(limit);
+}
+
+/** Matches players posted that wait for an organizer, soonest first. */
+export async function listPendingMatches(db: DB) {
+  return db.select({
+    id: s.openMatches.id, code: s.openMatches.code, venue: s.openMatches.venue, court: s.openMatches.court, note: s.openMatches.note,
+    startsAt: s.openMatches.startsAt, levelMin: s.openMatches.levelMin, levelMax: s.openMatches.levelMax,
+    by: s.players.name, phone: s.players.phone,
+  }).from(s.openMatches).leftJoin(s.players, eq(s.players.id, s.openMatches.createdBy))
+    .where(eq(s.openMatches.status, "pending")).orderBy(asc(s.openMatches.startsAt));
 }
 
 export async function openMatchById(db: DB, id: string) {

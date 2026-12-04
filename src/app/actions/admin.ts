@@ -1,14 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { eq } from "drizzle-orm";
+import * as schema from "@/lib/db/schema";
 import { isAdmin, updateProfile, type ProfileUpdate } from "@/lib/auth/accounts";
-import { currentPlayer } from "@/lib/auth/current";
+import { currentOrganizer, currentPlayer } from "@/lib/auth/current";
 import {
   deleteOpenMatch, deletePlayer, deleteTournament, openMatchById, updateOpenMatch, updateTournament, type MatchEdit, type TournamentEdit,
 } from "@/lib/admin/manage";
 import { findById } from "@/lib/data/tournaments";
 import { filled } from "@/lib/data/types";
-import { venueById } from "@/lib/data/venues";
+import { listVenues, venueById } from "@/lib/data/venues";
 import { getDb } from "@/lib/db/client";
 
 const forbidden = { ok: false as const, error: "forbidden" as const };
@@ -87,6 +89,22 @@ export async function adminDeleteMatchAction(id: string) {
   const a = await canEditMatch(id);
   if (!a) return forbidden;
   await deleteOpenMatch(a.db, id);
+  revalidatePath("/", "layout");
+  return { ok: true as const };
+}
+
+/** Confirm a match a player posted (it goes live) or decline it. Admin, or an organizer who runs that place. */
+export async function decideMatchAction(id: string, approve: boolean) {
+  const org = await currentOrganizer();
+  if (!org) return forbidden;
+  const db = await getDb();
+  const m = await openMatchById(db, id);
+  if (!m || m.status !== "pending") return { ok: false as const, error: "gone" as const };
+  if (!org.organizer.admin) {
+    const mine = await listVenues(org.player.id);
+    if (!mine.some(v => v.name.trim().toLowerCase() === m.venue.trim().toLowerCase())) return forbidden;
+  }
+  await db.update(schema.openMatches).set({ status: approve ? "open" : "cancelled" }).where(eq(schema.openMatches.id, id));
   revalidatePath("/", "layout");
   return { ok: true as const };
 }

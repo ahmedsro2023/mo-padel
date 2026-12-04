@@ -10,7 +10,7 @@ import { useT } from "@/i18n/client";
 
 interface Item { href: string; label: string; icon: IconName; badge?: number; external?: boolean }
 
-export function ConsoleNav({ name, club, pending }: { name: string; club: string; pending: number }) {
+export function ConsoleNav({ name, club, pending, waitingMatches = 0 }: { name: string; club: string; pending: number; waitingMatches?: number }) {
   const t = useT();
   const path = usePathname();
   const sp = useSearchParams();
@@ -28,7 +28,8 @@ export function ConsoleNav({ name, club, pending }: { name: string; club: string
       { href: "/org", label: t.con.nav.overview, icon: "grid" },
       { href: "/org/events", label: t.con.nav.events, icon: "calendar" },
       { href: "/org/requests", label: t.con.nav.requests, icon: "inbox", badge: pending },
-      { href: "/org/matches", label: t.con.nav.openMatches, icon: "ball" },
+      { href: "/org/matches", label: t.con.nav.openMatches, icon: "ball", badge: waitingMatches },
+      { href: "/org/places", label: t.con.nav.places, icon: "pin" },
     ] },
     { label: t.con.group.people, items: [
       { href: "/org/players", label: t.con.nav.players, icon: "users" },

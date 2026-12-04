@@ -286,8 +286,13 @@ export const en: Dict = {
     emptyTab: { upcoming: "No upcoming events. Create one to get a link.", live: "Nothing is happening right now.", drafts: "No drafts.", past: "Finished events show up here with their reports." },
   },
   con: {
+    waitingMatches: "Matches waiting for you", waitingShort: "Waiting", confirmMatch: "Confirm", declineMatch: "Decline",
+    matchConfirmed: "Confirmed", matchDeclined: "Declined", tellPlayer: "Tell them on WhatsApp",
+    matchConfirmedMsg: "Hi {name}, your match at {venue} on {when} is confirmed and open for players to join 🎾\n{link}",
+    placesTitle: "Places", placesSub: "The clubs you play at. Players pick from these when they post a match, and events show their photo and map.",
+    addPlace: "Add a place", noPlaces: "No places yet. Add the first club you play at.", openMap: "Map",
     menu: "Menu", close: "Close menu",
-    nav: { overview: "Overview", events: "Events", requests: "Requests", players: "Players", reports: "Reports", rankings: "Rankings", admin: "Admin", accounts: "Accounts", allEvents: "All events", openMatches: "Open matches", site: "View the site" },
+    nav: { overview: "Overview", events: "Events", requests: "Requests", players: "Players", reports: "Reports", rankings: "Rankings", admin: "Admin", accounts: "Accounts", allEvents: "All events", openMatches: "Open matches", places: "Places", site: "View the site" },
     group: { run: "Run", people: "People", insights: "Insights", account: "Account" },
     mine: "Mine", allOrganizers: "All organizers", matchesTitle: "Open matches", matchesSub: "Quick-play matches created on the site. Edit or delete the ones you created.",
     matchesSubAdmin: "Every open match on the site. Edit or delete any of them.", rankingsSub: "Player ranking from the results entered at all events on the site.",
@@ -506,6 +511,8 @@ export const en: Dict = {
     approved: "Approved", rejected: "Declined", openPublic: "Open the tournament page", notYours: "This isn't your tournament",
   },
   matches: {
+    pickPlace: "Choose the club", pendingHint: "Pick one of our clubs. Your match goes live once the organizer confirms it.",
+    pendingTitle: "Waiting for the organizer to confirm", pendingSub: "Your match is saved. Players can join once the organizer confirms the court and time.",
     nav: "Matches", title: "Open matches", sub: "Friendly games looking for players. Tap Join and we seat you where the game is most even.",
     create: "Create a match", tabOpen: "Open", tabMine: "My matches", tabPast: "Past", myLevel: "At my level",
     today: "Today", tomorrow: "Tomorrow", openLevel: "Any level", seatsOpen: "{n} spots open", oneSeat: "1 spot open", full: "Full",

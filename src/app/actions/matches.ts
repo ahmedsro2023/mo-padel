@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { eq, sql } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { matchIdForHold, readMatches, writeMatch } from "@/lib/db/uow";
-import { currentPlayer } from "@/lib/auth/current";
+import { currentOrganizer, currentPlayer } from "@/lib/auth/current";
+import { listAllVenues } from "@/lib/data/venues";
 import { bestSeat, joinCheck, partnerSeat, type SeatKey } from "@/lib/matches/engine";
 import { claimHold, createMatch, holdSeat, joinMatch, leaveMatch } from "@/lib/matches/service";
 
@@ -81,16 +82,21 @@ export interface NewMatchDraft { venue: string; court: string; startsAt: string;
 export async function createMatchAction(d: NewMatchDraft): Promise<{ ok: false; error: string }> {
   const me = await currentPlayer();
   if (!me) return { ok: false, error: "login" };
-  const venue = d.venue.trim().slice(0, 80);
-  if (venue.length < 2) return { ok: false, error: "venue" };
+  // only the places we run: when any are saved, the match must be at one of them
+  const places = await listAllVenues();
+  const place = places.find(v => v.name.trim().toLowerCase() === d.venue.trim().toLowerCase());
+  const venue = place ? place.name : d.venue.trim().slice(0, 80);
+  if (venue.length < 2 || (places.length > 0 && !place)) return { ok: false, error: "venue" };
+  const organizer = !!(await currentOrganizer());
   const startsAt = new Date(d.startsAt);
   if (Number.isNaN(+startsAt)) return { ok: false, error: "past" };
   const lo = Math.max(0, Math.min(7, Math.round(d.levelMin * 10) / 10));
   const hi = Math.max(lo, Math.min(7, Math.round(d.levelMax * 10) / 10));
   const r = await writeMatch(null, [me.id], ms => createMatch(ms, me.id, {
-    venue, court: d.court.trim().slice(0, 12), startsAt, levelMin: lo, levelMax: hi, note: d.note.trim().slice(0, 140), join: d.join,
+    venue, court: d.court.trim().slice(0, 12), startsAt, levelMin: lo, levelMax: hi, note: d.note.trim().slice(0, 140), join: d.join, approved: organizer,
   }));
   if (!r.ok) return r;
   revalidatePath("/matches");
+  revalidatePath("/org/matches");
   redirect(`/m/${r.match.code}?new=1`);
 }

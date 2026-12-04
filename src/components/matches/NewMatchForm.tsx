@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { createMatchAction } from "@/app/actions/matches";
 import { useT } from "@/i18n/client";
+import type { Venue } from "@/lib/data/venues";
 import { Field } from "../auth/LoginFlow";
 import { chip, DateStub, label, LevelRail, LevelRange, soft, Step } from "../org/FormKit";
 import { Icon } from "../ui";
@@ -13,7 +14,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const clamp = (v: number) => Math.round(Math.min(7, Math.max(0, v)) * 10) / 10;
 
-export function NewMatchForm({ myRating }: { myRating: number }) {
+export function NewMatchForm({ myRating, places = [] }: { myRating: number; places?: Venue[] }) {
   const t = useT();
   const days = useRef([0, 1, 2].map(n => { const d = new Date(); d.setDate(d.getDate() + n); return d; })).current;
   const [venue, setVenue] = useState("");
@@ -36,7 +37,7 @@ export function NewMatchForm({ myRating }: { myRating: number }) {
     <form noValidate className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start" onSubmit={e => {
       e.preventDefault();
       setError(null);
-      if (venue.trim().length < 2) return setError(t.matches.err.venue);
+      if (venue.trim().length < 2) return setError(places.length ? t.matches.pickPlace : t.matches.err.venue);
       start(async () => {
         const r = await createMatchAction({
           venue, court, startsAt: `${date}T${time}:00${UTC_OFFSET}`, levelMin: any ? 0 : lo, levelMax: any ? 7 : hi, note, join,
@@ -46,11 +47,39 @@ export function NewMatchForm({ myRating }: { myRating: number }) {
     }}>
       <div className="flex min-w-0 flex-col gap-4">
         <Step n={1} title={t.mk.where}>
-          <div className="grid grid-cols-[1fr_110px] gap-3">
-            <div>
-              <label htmlFor="mv" className={label}>{t.matches.venue}</label>
-              <Field><input id="mv" autoFocus maxLength={80} placeholder={t.matches.venuePh} value={venue} onChange={e => setVenue(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3.5 outline-none" /></Field>
-            </div>
+          {places.length > 0 && (
+            <>
+              <p className={label}>{t.matches.pickPlace}</p>
+              <div role="radiogroup" aria-label={t.matches.pickPlace} className="no-scrollbar -mx-1 mt-2 mb-4 flex snap-x gap-2.5 overflow-x-auto px-1 pb-1">
+                {places.map(v => {
+                  const on = v.name === venue;
+                  return (
+                    <button key={v.id} type="button" role="radio" aria-checked={on} onClick={() => setVenue(v.name)}
+                      className={`w-40 flex-none snap-start overflow-hidden rounded-2xl border bg-[#061638] text-start transition ${on ? "border-neon ring-2 ring-neon" : "border-white/12"}`}>
+                      <span className="relative block aspect-[4/3] bg-[linear-gradient(135deg,#1638E8,#0A1A5C)]">
+                        {v.photoUrl
+                          // eslint-disable-next-line @next/next/no-img-element
+                          ? <img src={v.photoUrl} alt="" loading="lazy" className="size-full object-cover" />
+                          : <span className="grid size-full place-items-center text-white/60"><Icon name="pin" className="size-7" /></span>}
+                        {on && <span className="absolute end-2 top-2 grid size-6 place-items-center rounded-full bg-neon text-ink"><Icon name="check" className="size-4" /></span>}
+                      </span>
+                      <span className="block px-3 py-2">
+                        <span className="line-clamp-1 text-sm font-bold">{v.name}</span>
+                        <span className="line-clamp-1 text-[12px] text-white/55">{v.area || " "}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+          <div className={places.length ? "max-w-[160px]" : "grid grid-cols-[1fr_110px] gap-3"}>
+            {places.length === 0 && (
+              <div>
+                <label htmlFor="mv" className={label}>{t.matches.venue}</label>
+                <Field><input id="mv" autoFocus maxLength={80} placeholder={t.matches.venuePh} value={venue} onChange={e => setVenue(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3.5 outline-none" /></Field>
+              </div>
+            )}
             <div>
               <label htmlFor="mc" className={label}>{t.matches.courtLabel}</label>
               <Field><input id="mc" maxLength={12} placeholder={t.matches.courtPh} value={court} onChange={e => setCourt(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3.5 outline-none" /></Field>

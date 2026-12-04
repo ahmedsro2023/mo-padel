@@ -79,7 +79,7 @@ export function VenuePicker({ venues: initial, value, onChange }: {
   );
 }
 
-function PlaceForm({ venue, onSaved, onCancel }: { venue: Venue | null; onSaved: (v: Venue) => void; onCancel?: () => void }) {
+export function PlaceForm({ venue, onSaved, onCancel }: { venue: Venue | null; onSaved: (v: Venue) => void; onCancel?: () => void }) {
   const t = useT();
   const [name, setName] = useState(venue?.name ?? "");
   const [area, setArea] = useState(venue?.area ?? "");

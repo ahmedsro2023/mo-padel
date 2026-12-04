@@ -25,6 +25,14 @@ export async function venueById(id: string | null, organizerId?: string): Promis
   return r ? toVenue(r) : null;
 }
 
+/** Every saved place across organizers (one per name), for players picking where to play. */
+export async function listAllVenues(): Promise<Venue[]> {
+  const db = await getDb();
+  const rows = await db.select().from(s.venues).orderBy(asc(s.venues.name));
+  const seen = new Set<string>();
+  return rows.map(toVenue).filter(v => { const k = v.name.trim().toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+}
+
 /** Several places, in the order asked (missing or someone else's are skipped). */
 export async function venuesByIds(ids: string[], organizerId?: string): Promise<Venue[]> {
   const want = [...new Set(ids.filter(Boolean))];

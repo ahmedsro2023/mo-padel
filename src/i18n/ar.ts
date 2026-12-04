@@ -285,8 +285,13 @@ export const ar = {
     emptyTab: { upcoming: "مفيش فعاليات جاية. اعمل واحدة وخد الرابط.", live: "مفيش حاجة شغالة دلوقتي.", drafts: "مفيش مسودات.", past: "الفعاليات اللي خلصت بتظهر هنا مع تقاريرها." },
   },
   con: {
+    waitingMatches: "ماتشات مستنية موافقتك", waitingShort: "مستني", confirmMatch: "أكد", declineMatch: "ارفض",
+    matchConfirmed: "اتأكد", matchDeclined: "اترفض", tellPlayer: "بلّغه على واتساب",
+    matchConfirmedMsg: "أهلاً {name}، ماتشك في {venue} يوم {when} اتأكد وبقى مفتوح للاعبين 🎾\n{link}",
+    placesTitle: "الملاعب", placesSub: "النوادي اللي بتلعبوا فيها. اللاعبين بيختاروا منها لما ينشروا ماتش، والبطولات بتعرض صورتها وخريطتها.",
+    addPlace: "ضيف ملعب", noPlaces: "لسه مفيش ملاعب. ضيف أول نادي بتلعبوا فيه.", openMap: "الخريطة",
     menu: "القايمة", close: "اقفل القايمة",
-    nav: { overview: "نظرة عامة", events: "الفعاليات", requests: "الطلبات", players: "اللاعيبة", reports: "التقارير", rankings: "الترتيب", admin: "الأدمن", accounts: "الحسابات", allEvents: "كل الفعاليات", openMatches: "الماتشات المفتوحة", site: "افتح الموقع" },
+    nav: { overview: "نظرة عامة", events: "الفعاليات", requests: "الطلبات", players: "اللاعيبة", reports: "التقارير", rankings: "الترتيب", admin: "الأدمن", accounts: "الحسابات", allEvents: "كل الفعاليات", openMatches: "الماتشات المفتوحة", site: "افتح الموقع" , places: "الملاعب" },
     group: { run: "التشغيل", people: "الناس", insights: "تحليلات", account: "الحساب" },
     mine: "فعالياتي", allOrganizers: "كل المنظمين", matchesTitle: "الماتشات المفتوحة", matchesSub: "ماتشات اللعب السريع اللي اتعملت على الموقع. عدّل أو امسح اللي عملته.",
     matchesSubAdmin: "كل الماتشات المفتوحة على الموقع. عدّل أو امسح أي ماتش.", rankingsSub: "ترتيب اللاعيبة من النتايج اللي اتسجلت في فعاليات الموقع كلها.",
@@ -505,6 +510,8 @@ export const ar = {
     approved: "اتقبل", rejected: "اترفض", openPublic: "افتح صفحة البطولة", notYours: "البطولة دي مش بتاعتك",
   },
   matches: {
+    pickPlace: "اختار النادي", pendingHint: "اختار نادي من نوادينا. الماتش هيتنشر أول ما المنظم يأكده.",
+    pendingTitle: "مستني تأكيد المنظم", pendingSub: "ماتشك اتحفظ. اللاعبين يقدروا ينضموا أول ما المنظم يأكد الملعب والميعاد.",
     nav: "الماتشات", title: "ماتشات مفتوحة", sub: "ماتشات ودية ناقصها لاعيبة. دوس انضم وإحنا نقعدك في المكان اللي يخلّي الماتش متوازن.",
     create: "اعمل ماتش", tabOpen: "مفتوحة", tabMine: "ماتشاتي", tabPast: "خلصت", myLevel: "على مستوايا",
     today: "النهارده", tomorrow: "بكرة", openLevel: "أي مستوى", seatsOpen: "{n} أماكن فاضية", oneSeat: "مكان واحد فاضي", full: "كامل",

@@ -51,7 +51,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
       <Container className="mt-3 grid gap-6 md:grid-cols-[1fr_360px] md:items-start">
         <section className="glass rounded-[30px] p-5 md:p-7">
           {m.example && <div className="mb-4 flex flex-col gap-2"><div><ExampleTag /></div><ExampleNote kind="match" /></div>}
-          {sp.new === "1" && <p className="mb-4 rounded-2xl bg-neon px-4 py-2.5 text-sm font-bold text-ink">{t.org.readyTitle}</p>}
+          {sp.new === "1" && m.status === "open" && <p className="mb-4 rounded-2xl bg-neon px-4 py-2.5 text-sm font-bold text-ink">{t.org.readyTitle}</p>}
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-sm font-semibold text-blue">{fmtDay(m.startsAt, t.locale)}</p>
@@ -66,6 +66,13 @@ export default async function MatchPage({ params, searchParams }: Props) {
         </section>
 
         <aside className="md:sticky md:top-24">
+          {m.status !== "open" ? (
+            <div role="status" className="glass rounded-[26px] p-5">
+              <span className="mb-3 inline-flex items-center gap-2 rounded-full bg-neon px-3 py-1 text-[13px] font-bold text-ink"><Icon name="calendar" className="size-4" /> {m.status === "pending" ? t.con.waitingShort : t.con.matchDeclined}</span>
+              <p className="font-display text-lg font-bold">{m.status === "pending" ? t.matches.pendingTitle : t.con.matchDeclined}</p>
+              {m.status === "pending" && <p className="mt-1 text-sm text-muted">{t.matches.pendingSub}</p>}
+            </div>
+          ) : (
           <MatchActions
             matchId={m.id} matchUrl={url} example={m.example}
             me={me ? { name: me.name, rating: me.rating, side: me.side } : null}
@@ -73,6 +80,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
             partnerSeatOpen={partnerOpen} open={m.open} seats={m.seats} claim={claim}
             shareText={fillTemplate(matchTpl || t.matches.shareText, { when, venue: m.venue, level: band, places: String(m.open), link: url })}
             holdTextVars={{ when, venue: m.venue }} />
+          )}
         </aside>
       </Container>
     </main>
