@@ -10,6 +10,7 @@ import { useT } from "@/i18n/client";
 import type { DrawFormat, DrawOptions } from "@/lib/engine/draw";
 import type { StandingRow } from "@/lib/engine/standings";
 import { Bracket, GroupTables, isPool, MatchCard, type VMatch } from "./DrawView";
+import { WorldBracket } from "./WorldBracket";
 
 export interface DrawControlData {
   tournamentId: string;
@@ -63,7 +64,7 @@ export function DrawControl({ d }: { d: DrawControlData }) {
       {d.tables.length > 0 && (
         <section>
           <h2 className="mb-3 text-xl font-bold">{d.options.format === "league" ? t.draw.league : t.draw.stages.group}</h2>
-          <GroupTables t={t} tables={d.tables} groupNames={d.groupNames} name={name} />
+          <GroupTables t={t} tables={d.tables} groupNames={d.groupNames} name={name} qualify={d.options.format === "league" ? (d.options.playoff ? 4 : 0) : d.options.qualify} />
         </section>
       )}
       {pool.length > 0 && (
@@ -75,6 +76,8 @@ export function DrawControl({ d }: { d: DrawControlData }) {
       {ko.length > 0 && (
         <section>
           <h2 className="mb-3 text-xl font-bold">{t.draw.bracket}</h2>
+          <WorldBracket t={t} matches={ko} name={name} groupNames={d.groupNames} />
+          <h3 className="mt-6 mb-3 text-base font-bold">{t.draw.koResults}</h3>
           <Bracket t={t} matches={ko} name={name} groupNames={d.groupNames} render={card} />
         </section>
       )}

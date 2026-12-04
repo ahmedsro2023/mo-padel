@@ -30,30 +30,36 @@ export const when = (iso: string | null, locale: string) => iso
   ? new Intl.DateTimeFormat(intlLocale(locale), { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: TZ }).format(new Date(iso))
   : "";
 
-export function GroupTables({ t, tables, groupNames, name }: { t: Dict; tables: StandingRow[][]; groupNames: string[]; name: (id: string) => string }) {
+export function GroupTables({ t, tables, groupNames, name, qualify = 0 }: {
+  t: Dict; tables: StandingRow[][]; groupNames: string[]; name: (id: string) => string;
+  /** how many go through from each group (lit in lime) */
+  qualify?: number;
+}) {
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="flex flex-col gap-3">
+    {qualify > 0 && <p className="flex items-center gap-2 text-[13px] text-muted"><span className="size-3 rounded-sm bg-neon" /> {t.draw.qualifiedLegend}</p>}
+    <div className="grid gap-4 lg:grid-cols-2">
       {tables.map((rows, gi) => (
-        <div key={gi} className="glass overflow-x-auto rounded-[24px]">
+        <div key={gi} className="glass overflow-hidden rounded-[24px]">
           <h3 className="px-4 pt-3 font-bold">{groupNames[gi] === "League" ? t.draw.league : fill(t.draw.groupName, { name: groupNames[gi] ?? "" })}</h3>
-          <table className="mt-1 w-full text-sm">
+          <table className="mt-1 w-full table-fixed text-sm">
             <thead className="text-xs text-muted">
               <tr className="border-b border-ink/10">
-                <th className="px-3 py-2 text-start">#</th><th className="py-2 text-start">{t.draw.table.team}</th>
-                <th className="px-1.5 py-2">{t.draw.table.p}</th><th className="px-1.5 py-2">{t.draw.table.w}</th>
-                <th className="px-1.5 py-2">{t.draw.table.sets}</th><th className="px-1.5 py-2">{t.draw.table.games}</th>
-                <th className="px-3 py-2">{t.draw.table.pts}</th>
+                <th className="w-9 px-3 py-2 text-start">#</th><th className="py-2 text-start">{t.draw.table.team}</th>
+                <th className="w-8 px-1 py-2">{t.draw.table.p}</th><th className="w-8 px-1 py-2">{t.draw.table.w}</th>
+                <th className="hidden w-12 px-1 py-2 sm:table-cell">{t.draw.table.sets}</th><th className="w-14 px-1 py-2">{t.draw.table.games}</th>
+                <th className="w-12 px-3 py-2">{t.draw.table.pts}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r, i) => (
-                <tr key={r.team} className="border-b border-ink/5 last:border-0">
+                <tr key={r.team} className={`border-b border-ink/5 last:border-0 ${i < qualify ? "bg-neon/35" : ""}`}>
                   <td className="px-3 py-2 font-bold"><Ltr>{i + 1}</Ltr></td>
-                  <td className="max-w-[13rem] truncate py-2 font-semibold">{name(r.team)}</td>
-                  <td className="px-1.5 py-2 text-center"><Ltr>{r.played}</Ltr></td>
-                  <td className="px-1.5 py-2 text-center"><Ltr>{r.won}</Ltr></td>
-                  <td className="px-1.5 py-2 text-center"><Ltr>{r.setDiff > 0 ? `+${r.setDiff}` : r.setDiff}</Ltr></td>
-                  <td className="px-1.5 py-2 text-center"><Ltr>{r.gameDiff > 0 ? `+${r.gameDiff}` : r.gameDiff}</Ltr></td>
+                  <td className="truncate py-2 font-semibold" title={name(r.team)}>{name(r.team)}</td>
+                  <td className="px-1 py-2 text-center"><Ltr>{r.played}</Ltr></td>
+                  <td className="px-1 py-2 text-center"><Ltr>{r.won}</Ltr></td>
+                  <td className="hidden px-1 py-2 text-center sm:table-cell"><Ltr>{r.setDiff > 0 ? `+${r.setDiff}` : r.setDiff}</Ltr></td>
+                  <td className="px-1 py-2 text-center"><Ltr>{r.gameDiff > 0 ? `+${r.gameDiff}` : r.gameDiff}</Ltr></td>
                   <td className="px-3 py-2 text-center font-extrabold"><Ltr>{r.points}</Ltr></td>
                 </tr>
               ))}
@@ -61,6 +67,7 @@ export function GroupTables({ t, tables, groupNames, name }: { t: Dict; tables: 
           </table>
         </div>
       ))}
+    </div>
     </div>
   );
 }

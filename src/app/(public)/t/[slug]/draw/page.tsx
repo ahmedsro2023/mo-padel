@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { Bracket, GroupTables, isPool, MatchCard } from "@/components/draw/DrawView";
+import { GroupTables, isPool, MatchCard } from "@/components/draw/DrawView";
+import { WorldBracket } from "@/components/draw/WorldBracket";
 import { AutoRefresh } from "@/components/live/AutoRefresh";
 import { Container, Icon } from "@/components/ui";
 import { getT } from "@/i18n/server";
@@ -58,13 +59,13 @@ export default async function PublicDrawPage({ params }: Props) {
         {d.tables.length > 0 && (
           <section className="mt-6">
             <h2 className="mb-3 text-xl font-bold">{d.options.format === "league" ? t.draw.league : t.draw.stages.group}</h2>
-            <GroupTables t={t} tables={d.tables} groupNames={d.groupNames} name={name} />
+            <GroupTables t={t} tables={d.tables} groupNames={d.groupNames} name={name} qualify={d.options.format === "league" ? (d.options.playoff ? 4 : 0) : d.options.qualify} />
           </section>
         )}
         {ko.length > 0 && (
           <section className="mt-8">
             <h2 className="mb-3 text-xl font-bold">{t.draw.bracket}</h2>
-            <Bracket t={t} matches={ko} name={name} groupNames={d.groupNames} />
+            <WorldBracket t={t} matches={ko} name={name} groupNames={d.groupNames} />
           </section>
         )}
         {pool.length > 0 && (

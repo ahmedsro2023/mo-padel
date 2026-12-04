@@ -4,10 +4,7 @@ import { useState } from "react";
 import type { ProfileDraft } from "@/app/actions/auth";
 import { fill } from "@/i18n";
 import { useT } from "@/i18n/client";
-import { whatsappShareUrl } from "@/lib/links/share";
 import { ApplySheet, type SheetTournament } from "./ApplySheet";
-import { ShareActions } from "./ShareActions";
-import { Icon, Ltr } from "./ui";
 
 /**
  * The sign-up entry point: a sticky card on desktop, a bottom bar on phones.
@@ -43,11 +40,6 @@ export function TournamentActions({ tournament, me, canApply, example, applied, 
             <p className="mt-2 text-xs font-semibold text-muted">{t.example.tournament}</p>
           </>
         )}
-        <div className="mt-3 flex gap-2">
-          <a href={whatsappShareUrl(text)} target="_blank" rel="noopener" className="btn btn-ghost btn-sm flex-1"><Icon name="wa" /> {t.share.whatsapp}</a>
-          <ShareActions variant="icons" url={url} text={text} title={tournament.name} copyOnly />
-        </div>
-        <p className="mt-3 truncate text-center text-xs text-muted"><Ltr>{url.replace("https://", "")}</Ltr></p>
       </div>
 
       {/* phone */}
@@ -62,7 +54,7 @@ export function TournamentActions({ tournament, me, canApply, example, applied, 
           ) : showExample ? (
             <button type="button" disabled title={t.example.tournament} className="btn btn-neon min-w-0 flex-1 truncate">{label}</button>
           ) : (
-            <a href={whatsappShareUrl(text)} target="_blank" rel="noopener" className="btn btn-neon flex-1"><Icon name="wa" /> {t.share.whatsapp}</a>
+            <span className="flex-1 truncate text-center text-sm font-semibold">{applied ? t.my.applied : t.apply.err.not_open}</span>
           )}
         </div>
       </div>

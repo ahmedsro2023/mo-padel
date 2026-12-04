@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { fmtDay, fmtTime, r1 } from "@/components/format";
-import { ShareActions } from "@/components/ShareActions";
 import { StatusCard } from "@/components/StatusCard";
 import { TournamentActions } from "@/components/TournamentActions";
 import {CapacityBar, Container, Icon, Ltr } from "@/components/ui";
@@ -15,7 +14,7 @@ import { getT } from "@/i18n/server";
 import { myStatus } from "@/lib/apply/service";
 import { currentPlayer } from "@/lib/auth/current";
 import { readTournament } from "@/lib/db/uow";
-import { coverOf, PHOTOS } from "@/lib/data/photos";
+import { coverOf } from "@/lib/data/photos";
 import { findBySlug, listTeams, seriesOf } from "@/lib/data/tournaments";
 import { isAdmin } from "@/lib/auth/accounts";
 import { signupClosed } from "@/lib/apply/service";
@@ -99,7 +98,6 @@ export default async function TournamentPage({ params, searchParams }: Props) {
             <Link href="/tournaments" aria-label={t.back} className="grid size-11 place-items-center rounded-full bg-white/15 backdrop-blur-md">
               <Icon name="chevron" className="size-5 ltr:rotate-180" />
             </Link>
-            <ShareActions url={url} text={text} dark />
           </div>
           <div className="mt-10 md:mt-16">
             <div className="flex flex-wrap gap-1.5">{!x.example && <StatusPill status={x.status} full={left === 0} onDark />}<EventTags x={x} onDark />{x.example && <ExampleTag onDark />}</div>

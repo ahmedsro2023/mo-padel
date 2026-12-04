@@ -217,6 +217,7 @@ export const en: Dict = {
     updated: "Updates by itself every 15 seconds",
   },
   draw: {
+    championLabel: "Champions", qualifiedLegend: "Goes through to the knockout", koResults: "Enter knockout results",
     title: "Draw and results", open: "Draw and results", publicLink: "Draw and results", watch: "Groups, matches and the bracket",
     seeds: "Seeds", seedsSub: "Best team first. Sorted by the two players' levels; move teams up or down if you know better.",
     noTeams: "At least 2 confirmed teams are needed for a draw.", up: "Move up", down: "Move down",

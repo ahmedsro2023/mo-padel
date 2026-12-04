@@ -92,17 +92,24 @@ function seeded(seeds: Entrant[]): Entrant[] {
 
 const groupOf = (src: string) => /^\d([A-Z])$/.exec(src)?.[1] ?? null;
 
-/** Swap entrants so two teams from the same group don't meet in the first knockout round, where possible. */
+/**
+ * Swap entrants so two teams from the same group don't meet in the first knockout round, where possible.
+ * Only lower-placed teams move: group winners keep their spots, so 1A meets 2B and 1B meets 2A.
+ */
 function separateGroups(order: Entrant[]): Entrant[] {
   const e = [...order];
   const g = (x: Entrant) => ("source" in x ? groupOf(x.source) : null);
+  const place = (x: Entrant) => ("source" in x ? Number(x.source[0]) || 9 : 9);
+  // index of the lower-placed entrant in the pair starting at i
+  const lower = (i: number) => (place(e[i]!) > place(e[i + 1]!) ? i : i + 1);
   for (let i = 0; i < e.length; i += 2) {
     if (!g(e[i]!) || g(e[i]!) !== g(e[i + 1]!)) continue;
+    const li = lower(i), ki = li === i ? i + 1 : i;
     for (let j = 0; j < e.length; j += 2) {
       if (j === i) continue;
-      // swap the lower entrant of each pair if that fixes this pair without breaking the other
-      const [a, b] = [e[i + 1]!, e[j + 1]!];
-      if (g(e[i]!) !== g(b) && g(e[j]!) !== g(a)) { e[i + 1] = b; e[j + 1] = a; break; }
+      const lj = lower(j), kj = lj === j ? j + 1 : j;
+      // swap the two lower-placed entrants if that fixes this pair without breaking the other
+      if (g(e[ki]!) !== g(e[lj]!) && g(e[kj]!) !== g(e[li]!)) { [e[li], e[lj]] = [e[lj]!, e[li]!]; break; }
     }
   }
   return e;
