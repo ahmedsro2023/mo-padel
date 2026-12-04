@@ -14,6 +14,7 @@ export async function SiteHeader() {
     { href: "/", label: t.site.navHome },
     { href: "/tournaments", label: t.site.navTournaments },
     { href: "/matches", label: t.matches.nav },
+    { href: "/rankings", label: t.rank.nav },
     ...(me ? [{ href: "/me", label: t.site.navMine }] : []),
     ...(org ? [{ href: "/org", label: t.site.navDashboard }] : []),
   ];

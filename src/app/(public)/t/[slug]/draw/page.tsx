@@ -8,6 +8,7 @@ import { getT } from "@/i18n/server";
 import { findBySlug } from "@/lib/data/tournaments";
 import { getDb } from "@/lib/db/client";
 import { loadDraw } from "@/lib/draw/service";
+import { podium } from "@/lib/engine/rankings";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -31,6 +32,8 @@ export default async function PublicDrawPage({ params }: Props) {
   const matches = d.matches.map(m => ({ ...m, at: m.at ? m.at.toISOString() : null }));
   const pool = matches.filter(isPool);
   const ko = matches.filter(m => !isPool(m));
+  const pd = podium(d.groups, d.matches);
+  const places = pd.first ? [[t.report.first, name(pd.first)], ...(pd.second ? [[t.report.second, name(pd.second)]] : []), ...pd.third.map(x => [t.report.third, name(x)])] : [];
 
   return (
     <main>
@@ -39,10 +42,18 @@ export default async function PublicDrawPage({ params }: Props) {
         <Link href={`/t/${x.slug}`} className="inline-flex items-center gap-1 text-sm font-semibold text-muted"><Icon name="chevron" className="size-4 ltr:rotate-180" /> {x.name}</Link>
         <h1 className="mt-3 text-3xl font-extrabold">{x.name}{x.category && <span className="text-blue"> · {x.category}</span>}</h1>
         <p className="mt-1 text-sm text-muted">{t.draw.title}</p>
-        {d.t.champion && (
-          <p className="mt-5 flex items-center gap-3 rounded-[22px] bg-ink px-4 py-3.5 text-white">
-            <Icon name="trophy" className="size-6 text-neon" /><span><b className="block">{t.draw.champion}</b>{d.t.champion}</span>
-          </p>
+        {places.length > 0 && (
+          <section className="mt-5">
+            <h2 className="mb-3 text-xl font-bold">{t.report.podium}</h2>
+            <ol className="grid gap-2 sm:grid-cols-3">
+              {places.map(([label, n], i) => (
+                <li key={i} className={`flex items-center gap-3 rounded-[20px] p-4 ${i === 0 ? "bg-ink text-white" : "glass"}`}>
+                  <Icon name="trophy" className={`size-6 flex-none ${i === 0 ? "text-neon" : "text-muted"}`} />
+                  <span><b className={`block text-xs ${i === 0 ? "text-neon" : "text-muted"}`}>{label}</b>{n}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
         )}
         {d.tables.length > 0 && (
           <section className="mt-6">

@@ -17,6 +17,7 @@ export async function SiteFooter() {
           <nav aria-label={t.site.navTournaments} className="flex flex-col gap-2 text-sm text-white/80">
             <Link href="/tournaments">{t.site.navTournaments}</Link>
             <Link href="/matches">{t.matches.nav}</Link>
+            <Link href="/rankings">{t.rank.nav}</Link>
             <Link href="/me">{t.site.navMine}</Link>
             <Link href="/login">{t.site.loginPlayer}</Link>
           </nav>
