@@ -23,6 +23,12 @@ export interface DrawControlData {
   groupNames: string[];
   published: boolean;
   started: boolean;
+  /** sign-up still taking teams (publishing closes it) */
+  signupOpen?: boolean;
+  /** teams counted by number only: no names, so not in the draw */
+  offlineTeams?: number;
+  /** sign-ups still waiting for the organizer */
+  pending?: number;
 }
 
 const chip = (on: boolean) => `rounded-full border px-4 py-2 text-sm font-semibold ${on ? "border-ink bg-ink text-white" : "border-ink/10 bg-white"}`;
@@ -37,6 +43,9 @@ export function DrawControl({ d }: { d: DrawControlData }) {
   const [err, setErr] = useState<string | null>(null);
   const pool = d.matches.filter(isPool);
   const ko = d.matches.filter(m => !isPool(m));
+  // confirmed teams that joined after this draw was made: publishing now would leave them out
+  const inDraw = new Set(d.matches.flatMap(m => [m.teamA, m.teamB]).filter(Boolean));
+  const missing = d.matches.length && !d.published ? d.teams.filter(x => !inDraw.has(x.id)) : [];
   const card = (m: VMatch) => (
     <MatchCard key={m.id} t={t} m={m} name={name} groupNames={d.groupNames}>
       {d.published && m.teamA && m.teamB && <ResultForm key={`${m.id}-${m.version}`} d={d} m={m} name={name} onError={setErr} />}
@@ -47,11 +56,24 @@ export function DrawControl({ d }: { d: DrawControlData }) {
     <div className="flex flex-col gap-6">
       {err && <p role="alert" className="rounded-2xl bg-[#fde7ea] px-4 py-3 text-sm font-semibold text-[#c42a43]">{err}</p>}
 
+      {!d.published && (d.signupOpen || !!d.offlineTeams || !!d.pending) && (
+        <ul className="flex flex-col gap-1.5 rounded-[22px] border border-white/10 bg-white/[.05] px-4 py-3.5 text-sm">
+          {d.signupOpen && <li className="flex gap-2"><span aria-hidden className="mt-1.5 size-2 flex-none rounded-full bg-neon" /> {t.draw.signupOpen}</li>}
+          {!!d.pending && <li className="flex gap-2"><span aria-hidden className="mt-1.5 size-2 flex-none rounded-full bg-neon" /> {fill(t.draw.pendingLeft, { n: d.pending })}</li>}
+          {!!d.offlineTeams && <li className="flex gap-2"><span aria-hidden className="mt-1.5 size-2 flex-none rounded-full bg-neon" /> {fill(t.draw.offlineLeft, { n: d.offlineTeams })}</li>}
+        </ul>
+      )}
+      {missing.length > 0 && (
+        <p role="alert" className="rounded-[22px] bg-[#c42a43] px-4 py-3.5 text-sm font-semibold text-white">
+          {fill(t.draw.newTeams, { n: missing.length, names: missing.map(x => x.name).join("، ") })}
+        </p>
+      )}
+
       {d.matches.length > 0 && (
         <div className={`flex flex-wrap items-center gap-3 rounded-[22px] px-4 py-3.5 ${d.published ? "bg-ok-bg text-[#0b5a30]" : "bg-neon/30"}`}>
           <p className="flex-1 text-sm font-semibold">{d.published ? t.draw.published : t.draw.preview}</p>
           {!d.published && (
-            <button type="button" disabled={pending} className="btn btn-ink btn-sm disabled:opacity-50"
+            <button type="button" disabled={pending || missing.length > 0} className="btn btn-ink btn-sm disabled:opacity-50"
               onClick={() => start(async () => { await publishDrawAction(d.tournamentId); router.refresh(); })}>{t.draw.publish}</button>
           )}
           {!d.started && !setup && <button type="button" onClick={() => setSetup(true)} className="btn btn-ghost btn-sm">{t.draw.remake}</button>}

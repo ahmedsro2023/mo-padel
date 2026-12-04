@@ -6,7 +6,7 @@ import { Container, Icon } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { isAdmin } from "@/lib/auth/accounts";
 import { currentPlayer } from "@/lib/auth/current";
-import { findById } from "@/lib/data/tournaments";
+import { findById, pendingCounts } from "@/lib/data/tournaments";
 import { getDb } from "@/lib/db/client";
 import { loadDraw } from "@/lib/draw/service";
 
@@ -25,7 +25,7 @@ export default async function OrgDrawPage({ params }: { params: Promise<{ id: st
   if (!x) notFound();
   const db = await getDb();
   if (x.organizerId !== me.id && !(await isAdmin(db, me.id))) notFound();
-  const d = await loadDraw(db, id);
+  const [d, pending] = await Promise.all([loadDraw(db, id), pendingCounts([id])]);
   if (!d) notFound();
   const final = d.t.champion;
 
@@ -46,6 +46,7 @@ export default async function OrgDrawPage({ params }: { params: Promise<{ id: st
           tournamentId: x.id, matchFormat: d.t.matchFormat, teams: d.teams.map(({ id, name, rating }) => ({ id, name, rating })),
           options: d.options, courts: d.t.courts, groupNames: d.groupNames, tables: d.tables,
           published: !!d.t.drawPublishedAt, started: d.started,
+          signupOpen: d.t.status === "open", offlineTeams: d.t.offlineTeams, pending: pending.get(id) ?? 0,
           matches: d.matches.map(m => ({ ...m, at: m.at ? m.at.toISOString() : null })),
         }} />
       </Container>
