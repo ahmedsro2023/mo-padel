@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
-import { dubaiDateTime } from "@/components/format";
+import { fmtDay, fmtTime } from "@/components/format";
 import { RecapBox } from "@/components/report/RecapBox";
 import { Container, Icon, Ltr } from "@/components/ui";
 import { fill } from "@/i18n";
@@ -44,7 +44,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
 
   const lines = [
     `${x.name}${x.category ? ` · ${x.category}` : ""}`,
-    `${dubaiDateTime(x.startsAt)} · ${x.venue}`,
+    `${fmtDay(x.startsAt, t.locale)} ${fmtTime(x.startsAt, t.locale)} · ${x.venue}`,
     "",
     fill(t.report.recapNumbers, { players: r.attended ?? r.players, matches: r.matches.played }),
     ...(r.podium.first ? [fill(t.report.recapChamp, { name: r.podium.first })] : []),
