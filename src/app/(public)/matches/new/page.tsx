@@ -16,8 +16,8 @@ export default async function NewMatchPage() {
   if (!me) redirect("/login?next=/matches/new");
   return (
     <main>
-      <Container className="mt-6 max-w-2xl">
-        <h1 className="mb-5 text-3xl font-extrabold">{t.matches.newTitle}</h1>
+      <Container className="mt-6 max-w-5xl">
+        <h1 className="mb-6 font-display text-3xl font-bold md:text-4xl">{t.matches.newTitle}</h1>
         <NewMatchForm myRating={me.rating} />
       </Container>
     </main>

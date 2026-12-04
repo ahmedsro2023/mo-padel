@@ -18,8 +18,8 @@ export default async function NewTournamentPage() {
   if (!org) redirect("/login?next=/org");
   return (
     <main>
-      <Container className="mt-6 max-w-3xl">
-        <h1 className="mb-5 text-3xl font-extrabold">{t.org.newTitle}</h1>
+      <Container className="mt-6 max-w-6xl">
+        <h1 className="mb-6 font-display text-3xl font-bold md:text-4xl">{t.org.newTitle}</h1>
         <CreateForm venues={await listVenues(org.player.id)} covers={COVER_CHOICES} />
       </Container>
     </main>

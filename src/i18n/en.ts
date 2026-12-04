@@ -363,6 +363,10 @@ export const en: Dict = {
     nextUp: "Next up", nothingNext: "Nothing booked yet", nothingNextSub: "Find a tournament or join an open match.",
     quick: "Quick links", find: "Find a tournament", open: "Open matches", titles: "Titles",
   },
+  mk: {
+    basics: "The basics", preview: "How players will see it", untitled: "Your event name", teams: "{n} teams",
+    where: "Where and when", who: "Who can join", last: "Anything else", seats: "4 seats",
+  },
   play: {
     title: "Type of play", social: "Social", competition: "Competition",
     socialSub: "Anyone can join, any level. Players sign up alone and you mix the teams on the day. No rules, no approvals.",

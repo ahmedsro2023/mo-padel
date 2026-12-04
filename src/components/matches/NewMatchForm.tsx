@@ -3,7 +3,10 @@
 import { useRef, useState, useTransition } from "react";
 import { createMatchAction } from "@/app/actions/matches";
 import { useT } from "@/i18n/client";
-import { Field, Primary } from "../auth/LoginFlow";
+import { Field } from "../auth/LoginFlow";
+import { chip, DateStub, label, LevelRail, LevelRange, soft, Step } from "../org/FormKit";
+import { Icon } from "../ui";
+import { dayOfMonth, fmtTime, shortMonth } from "@/components/format";
 import { intlLocale, UTC_OFFSET } from "@/lib/region";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -24,13 +27,13 @@ export function NewMatchForm({ myRating }: { myRating: number }) {
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const chip = (on: boolean) =>
-    `flex-none rounded-full border px-4 py-2 text-sm font-semibold whitespace-nowrap ${on ? "border-ink bg-ink text-white" : "border-ink/10 bg-white"}`;
   const dayName = (d: Date, i: number) => i === 0 ? t.matches.today : i === 1 ? t.matches.tomorrow
     : new Intl.DateTimeFormat(intlLocale(t.locale), { weekday: "long" }).format(d);
 
+  const when = new Date(`${date}T${time}:00${UTC_OFFSET}`);
+
   return (
-    <form noValidate className="flex flex-col gap-4" onSubmit={e => {
+    <form noValidate className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start" onSubmit={e => {
       e.preventDefault();
       setError(null);
       if (venue.trim().length < 2) return setError(t.matches.err.venue);
@@ -41,53 +44,80 @@ export function NewMatchForm({ myRating }: { myRating: number }) {
         if (r && !r.ok) setError((t.matches.err as Record<string, string>)[r.error] ?? t.org.invalid);
       });
     }}>
-      <section className="glass rounded-[26px] p-5">
-        <div className="grid grid-cols-[1fr_110px] gap-3">
-          <div>
-            <label htmlFor="mv" className="block text-sm font-semibold">{t.matches.venue}</label>
-            <Field><input id="mv" autoFocus maxLength={80} placeholder={t.matches.venuePh} value={venue} onChange={e => setVenue(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3.5 outline-none" /></Field>
+      <div className="flex min-w-0 flex-col gap-4">
+        <Step n={1} title={t.mk.where}>
+          <div className="grid grid-cols-[1fr_110px] gap-3">
+            <div>
+              <label htmlFor="mv" className={label}>{t.matches.venue}</label>
+              <Field><input id="mv" autoFocus maxLength={80} placeholder={t.matches.venuePh} value={venue} onChange={e => setVenue(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3.5 outline-none" /></Field>
+            </div>
+            <div>
+              <label htmlFor="mc" className={label}>{t.matches.courtLabel}</label>
+              <Field><input id="mc" maxLength={12} placeholder={t.matches.courtPh} value={court} onChange={e => setCourt(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3.5 outline-none" /></Field>
+            </div>
           </div>
-          <div>
-            <label htmlFor="mc" className="block text-sm font-semibold">{t.matches.courtLabel}</label>
-            <Field><input id="mc" maxLength={12} placeholder={t.matches.courtPh} value={court} onChange={e => setCourt(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3.5 outline-none" /></Field>
+          <p className={`mt-5 ${label}`}>{t.matches.date}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {days.map((d, i) => <button key={i} type="button" onClick={() => setDate(ymd(d))} className={chip(date === ymd(d))}>{dayName(d, i)}</button>)}
+          </div>
+          <div className="mt-1 grid grid-cols-2 gap-3">
+            <Field><input aria-label={t.org.date} type="date" value={date} onChange={e => e.target.value && setDate(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3 outline-none" /></Field>
+            <Field><input aria-label={t.org.time} type="time" step={900} value={time} onChange={e => e.target.value && setTime(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3 outline-none" /></Field>
+          </div>
+        </Step>
+
+        <Step n={2} title={t.mk.who} hint={t.matches.bandHint}>
+          <div className="mb-3 flex items-center justify-between">
+            <span className={soft}>{t.matches.band}</span>
+            <b className="num" dir="ltr">{any ? t.matches.openLevel : `${lo.toFixed(1)} – ${hi.toFixed(1)}`}</b>
+          </div>
+          <LevelRail lo={lo} hi={hi} any={any} />
+          {!any && <LevelRange lo={lo} hi={hi} setLo={setLo} setHi={setHi} fromLabel={t.org.from} toLabel={t.org.to} />}
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            <label className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[.04] p-3.5 text-sm font-semibold">
+              <input type="checkbox" checked={any} onChange={e => setAny(e.target.checked)} className="size-5 accent-neon" /> {t.matches.anyLevel}
+            </label>
+            <label className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[.04] p-3.5 text-sm font-semibold">
+              <input type="checkbox" checked={join} onChange={e => setJoin(e.target.checked)} className="size-5 accent-neon" /> {t.matches.joinMe}
+            </label>
+          </div>
+        </Step>
+
+        <Step n={3} title={t.mk.last}>
+          <label htmlFor="mn" className={label}>{t.matches.note}</label>
+          <Field><input id="mn" maxLength={140} placeholder={t.matches.notePh} value={note} onChange={e => setNote(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3.5 outline-none" /></Field>
+        </Step>
+      </div>
+
+      {/* live preview: the match card other players will see */}
+      <aside className="flex flex-col gap-3 lg:sticky lg:top-6">
+        <p className="hidden text-[13px] font-semibold text-white/60 lg:block">{t.mk.preview}</p>
+        <div className="relative hidden overflow-hidden rounded-[26px] bg-blue p-5 lg:block">
+          <div aria-hidden className="absolute -end-16 -top-20 h-48 w-48 -skew-x-12 rounded-[40px] bg-neon/90" />
+          <div className="relative flex items-start gap-3">
+            <DateStub day={dayOfMonth(when)} month={shortMonth(when, t.locale)} time={fmtTime(when, t.locale)} />
+            <div className="min-w-0 flex-1 pt-1">
+              <h3 className="font-display text-lg leading-tight font-bold break-words">{venue.trim() || t.matches.venuePh}</h3>
+              {court && <p className="mt-1 text-sm text-white/80">{t.matches.courtLabel} <bdi dir="ltr">{court}</bdi></p>}
+            </div>
+          </div>
+          <div className="relative mt-5 rounded-2xl bg-[#061638]/70 p-4">
+            <div className="mb-1.5 flex justify-between text-[12px] text-white/60"><span>{t.matches.band}</span><b className="num text-white" dir="ltr">{any ? t.matches.openLevel : `${lo.toFixed(1)} – ${hi.toFixed(1)}`}</b></div>
+            <LevelRail lo={lo} hi={hi} any={any} compact />
+            <p className="mt-4 text-[12px] text-white/60">{t.mk.seats}</p>
+            <div className="mt-2 flex gap-2">
+              {[0, 1, 2, 3].map(i => (
+                <span key={i} className={`grid size-10 place-items-center rounded-full ${i === 0 && join ? "bg-neon text-ink" : "border border-dashed border-white/30 text-white/40"}`}>
+                  <Icon name="user" className="size-4" />
+                </span>
+              ))}
+            </div>
+            {note.trim() && <p className="mt-4 text-sm text-white/80">{note}</p>}
           </div>
         </div>
-        <p className="mt-4 text-sm font-semibold">{t.matches.date}</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {days.map((d, i) => <button key={i} type="button" onClick={() => setDate(ymd(d))} className={chip(date === ymd(d))}>{dayName(d, i)}</button>)}
-        </div>
-        <div className="mt-1 grid grid-cols-2 gap-3">
-          <Field><input aria-label={t.org.date} type="date" value={date} onChange={e => e.target.value && setDate(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3 outline-none" /></Field>
-          <Field><input aria-label={t.org.time} type="time" step={900} value={time} onChange={e => e.target.value && setTime(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3 outline-none" /></Field>
-        </div>
-      </section>
-
-      <section className="glass rounded-[26px] p-5">
-        <div className="flex items-center justify-between">
-          <p className="text-sm font-semibold">{t.matches.band}</p>
-          <b className="num" dir="ltr">{any ? t.matches.openLevel : `${lo.toFixed(1)} – ${hi.toFixed(1)}`}</b>
-        </div>
-        <p className="mt-1 text-[13px] text-muted">{t.matches.bandHint}</p>
-        {!any && (
-          <>
-            <label className="mt-3 block text-[13px] text-muted" htmlFor="lo">{t.org.from} <bdi dir="ltr">{lo.toFixed(1)}</bdi></label>
-            <input id="lo" type="range" min={0} max={7} step={0.1} value={lo} dir="ltr" className="w-full accent-blue" onChange={e => { const v = Number(e.target.value); setLo(v); if (v > hi) setHi(v); }} />
-            <label className="block text-[13px] text-muted" htmlFor="hi">{t.org.to} <bdi dir="ltr">{hi.toFixed(1)}</bdi></label>
-            <input id="hi" type="range" min={0} max={7} step={0.1} value={hi} dir="ltr" className="w-full accent-blue" onChange={e => { const v = Number(e.target.value); setHi(v); if (v < lo) setLo(v); }} />
-          </>
-        )}
-        <label className="mt-3 flex items-center gap-2 text-sm font-semibold">
-          <input type="checkbox" checked={any} onChange={e => setAny(e.target.checked)} className="size-5 accent-blue" /> {t.matches.anyLevel}
-        </label>
-        <label className="mt-2 flex items-center gap-2 text-sm font-semibold">
-          <input type="checkbox" checked={join} onChange={e => setJoin(e.target.checked)} className="size-5 accent-blue" /> {t.matches.joinMe}
-        </label>
-        <label htmlFor="mn" className="mt-4 block text-sm font-semibold">{t.matches.note}</label>
-        <Field><input id="mn" maxLength={140} placeholder={t.matches.notePh} value={note} onChange={e => setNote(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3.5 outline-none" /></Field>
-      </section>
-
-      {error && <p role="alert" className="text-center text-sm font-semibold text-[#c42a43]">{error}</p>}
-      <Primary pending={pending}>{t.matches.createBtn}</Primary>
+        {error && <p role="alert" className="rounded-2xl bg-[#c42a43] px-4 py-3 text-center text-sm font-semibold text-white">{error}</p>}
+        <button type="submit" disabled={pending} className="btn btn-neon w-full disabled:opacity-60">{pending ? "…" : t.matches.createBtn}</button>
+      </aside>
     </form>
   );
 }
