@@ -1,12 +1,14 @@
 import { and, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import * as s from "@/lib/db/schema";
+import { periodRange } from "@/lib/engine/rankings";
+import { rankings } from "./rankings";
 
 /** What a profile shows. Public pages use `publicProfile` and never get the phone or email. */
 export interface ProfileCard {
   id: string; name: string; rating: number; side: "right" | "left" | "both"; photoUrl: string | null; since: Date;
 }
-export interface ProfileStats { tournaments: number; matches: number; wins: number; hours: number }
+export interface ProfileStats { tournaments: number; matches: number; wins: number; decided: number; hours: number }
 export interface Game {
   kind: "open" | "tournament"; at: Date; title: string; href: string | null; result: "won" | "lost" | "upcoming" | null;
 }
@@ -61,7 +63,7 @@ export async function profileStats(playerId: string, now = new Date()): Promise<
   ].sort((a, b) => b.at.getTime() - a.at.getTime()).slice(0, 12);
 
   return {
-    tournaments: tours.length, matches: playedOpen.length + decided.length, wins, hours: Math.round(minutes / 6) / 10, games,
+    tournaments: tours.length, matches: playedOpen.length + decided.length, wins, decided: decided.length, hours: Math.round(minutes / 6) / 10, games,
   };
 }
 
@@ -70,4 +72,18 @@ export async function privateDetails(playerId: string) {
   const db = await getDb();
   const [p] = await db.select({ phone: s.players.phone, email: s.players.email }).from(s.players).where(eq(s.players.id, playerId));
   return { phone: p?.phone ?? "", email: p?.email ?? "" };
+}
+
+export interface RankSpot { rank: number; points: number; titles: number; of: number }
+
+/** Where the player stands this month and all time (null when they have no ranked results). */
+export async function profileRank(playerId: string, now = new Date()): Promise<{ month: RankSpot | null; all: RankSpot | null }> {
+  const db = await getDb();
+  const m = periodRange("month", now);
+  const [month, all] = await Promise.all([rankings(db, m.from, m.to, 10_000), rankings(db, null, null, 10_000)]);
+  const spot = (rows: typeof month) => {
+    const r = rows.find(x => x.id === playerId);
+    return r ? { rank: r.rank, points: r.points, titles: r.titles, of: rows.length } : null;
+  };
+  return { month: spot(month), all: spot(all) };
 }

@@ -344,6 +344,13 @@ export const en: Dict = {
     ctaSub: "Create a free account and see every event open in Dubai.",
     footerPlay: "Play", footerAccount: "Account",
   },
+  pro: {
+    level: "Level", winRate: "Win rate", form: "Last results", noForm: "No results yet",
+    rankTitle: "Your ranking", rankMonth: "This month", rankAll: "All time", of: "of {n}", pts: "{n} pts",
+    noRank: "Play an event with results to get on the table.", seeRankings: "See rankings",
+    nextUp: "Next up", nothingNext: "Nothing booked yet", nothingNextSub: "Find a tournament or join an open match.",
+    quick: "Quick links", find: "Find a tournament", open: "Open matches", titles: "Titles",
+  },
   play: {
     title: "Type of play", social: "Social", competition: "Competition",
     socialSub: "Anyone can join, any level. Players sign up alone and you mix the teams on the day. No rules, no approvals.",
