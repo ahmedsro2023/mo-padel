@@ -126,8 +126,10 @@ export function PlayerEditForm({ p }: { p: { id: string; name: string; side: Sid
 export interface TournamentFormData {
   id: string; name: string; date: string; time: string; venueId: string | null; venueName: string;
   venues: { id: string; name: string }[]; capacity: number; levelMin: number; levelMax: number;
-  approvalMode: "auto" | "manual"; prize: string; rules: string; status: "open" | "running" | "closed";
+  approvalMode: "auto" | "manual"; prize: string; rules: string; status: "draft" | "open" | "running" | "closed";
   social: boolean; back: string;
+  description: string; endTime: string; closeDate: string; closeTime: string; isPrivate: boolean; courts: string;
+  category: string; socialEntry: "solo" | "pairs" | "both";
 }
 
 export function TournamentEditForm({ d }: { d: TournamentFormData }) {
@@ -149,13 +151,22 @@ export function TournamentEditForm({ d }: { d: TournamentFormData }) {
             name: f.name, startsAt: `${f.date}T${f.time}:00${UTC_OFFSET}`, venueId: f.venueId, venueName: f.venueName,
             capacity: Number(f.capacity), levelMin: Number(f.levelMin), levelMax: Number(f.levelMax),
             approvalMode: f.approvalMode, prize: f.prize, rules: f.rules, status: f.status,
+            description: f.description, isPrivate: f.isPrivate, category: f.category, socialEntry: f.socialEntry,
+            endsAt: f.endTime ? `${f.date}T${f.endTime}:00${UTC_OFFSET}` : "",
+            closesAt: f.closeDate ? `${f.closeDate}T${f.closeTime || "18:00"}:00${UTC_OFFSET}` : "",
+            courts: f.courts.split(/[,،\n]/).map(c => c.trim()).filter(Boolean),
           });
           if (r.ok) { setMsg({ ok: true, text: t.admin.saved }); router.refresh(); return; }
-          setMsg({ ok: false, text: r.error === "forbidden" ? t.admin.forbidden : t.admin.err[r.error] });
+          setMsg({ ok: false, text: r.error === "forbidden" ? t.admin.forbidden : r.error === "closes" ? t.ev.err.closes : t.admin.err[r.error] });
         });
       }}>
         <Label htmlFor="at-name">{t.admin.name}</Label>
         <Field><input id="at-name" value={f.name} onChange={e => set("name", e.target.value)} className={input} /></Field>
+        <Label htmlFor="at-cat">{t.ev.category}</Label>
+        <Field><input id="at-cat" value={f.category} maxLength={30} placeholder={t.ev.categoryPh} onChange={e => set("category", e.target.value)} className={input} /></Field>
+        <Label htmlFor="at-desc">{t.ev.description}</Label>
+        <textarea id="at-desc" rows={3} value={f.description} maxLength={1500} onChange={e => set("description", e.target.value)}
+          className="mt-3 w-full rounded-[18px] border-[1.5px] border-ink/10 bg-white p-3.5 text-sm outline-none focus:border-blue" />
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label htmlFor="at-date">{t.admin.date}</Label>
@@ -166,6 +177,8 @@ export function TournamentEditForm({ d }: { d: TournamentFormData }) {
             <Field ltr><input id="at-time" type="time" value={f.time} onChange={e => set("time", e.target.value)} className={input} /></Field>
           </div>
         </div>
+        <Label htmlFor="at-end">{t.ev.ends}</Label>
+        <Field ltr><input id="at-end" type="time" value={f.endTime} onChange={e => set("endTime", e.target.value)} className={input} /></Field>
         <Label htmlFor="at-venue">{t.admin.venue}</Label>
         <Field>
           <select id="at-venue" value={f.venueId ?? ""} className={input} onChange={e => {
@@ -176,6 +189,8 @@ export function TournamentEditForm({ d }: { d: TournamentFormData }) {
             {places.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
           </select>
         </Field>
+        <Label htmlFor="at-courts">{t.ev.courts}</Label>
+        <Field><input id="at-courts" value={f.courts} placeholder={t.ev.courtsPh} onChange={e => set("courts", e.target.value)} className={input} /></Field>
         <Label htmlFor="at-cap">{d.social ? t.admin.capacitySocial : t.admin.capacity}</Label>
         <Field ltr><input id="at-cap" type="number" min={4} max={64} value={f.capacity} onChange={e => set("capacity", Number(e.target.value))} className={input} /></Field>
         {!d.social && (
@@ -194,6 +209,20 @@ export function TournamentEditForm({ d }: { d: TournamentFormData }) {
             <Choice value={f.approvalMode} onChange={v => set("approvalMode", v)} options={[["auto", t.admin.approvalAuto], ["manual", t.admin.approvalManual]]} />
           </>
         )}
+        {d.social && <>
+          <p className="mt-4 text-sm font-semibold">{t.ev.socialEntry}</p>
+          <Choice value={f.socialEntry} onChange={v => set("socialEntry", v)} options={[["solo", t.ev.solo], ["pairs", t.ev.pairs], ["both", t.ev.both]]} />
+        </>}
+        <p className="mt-4 text-sm font-semibold">{t.ev.closes}</p>
+        <div className="grid grid-cols-2 gap-3">
+          <Field ltr><input aria-label={t.ev.closes} type="date" value={f.closeDate} onChange={e => set("closeDate", e.target.value)} className={input} /></Field>
+          <Field ltr><input aria-label={t.admin.time} type="time" value={f.closeTime} onChange={e => set("closeTime", e.target.value)} className={input} /></Field>
+        </div>
+        <p className="mt-1 text-[13px] text-muted">{t.ev.closesHint}</p>
+        <label className="mt-4 flex items-start gap-3 rounded-2xl bg-ink/5 p-3.5">
+          <input type="checkbox" checked={f.isPrivate} onChange={e => set("isPrivate", e.target.checked)} className="mt-1 size-5 accent-blue" />
+          <span><b className="block text-sm">{t.ev.private}</b><span className="text-[13px] text-muted">{t.ev.privateSub}</span></span>
+        </label>
         <Label htmlFor="at-prize">{t.admin.prize}</Label>
         <Field><input id="at-prize" value={f.prize} maxLength={120} onChange={e => set("prize", e.target.value)} className={input} /></Field>
         {!d.social && (
@@ -205,7 +234,7 @@ export function TournamentEditForm({ d }: { d: TournamentFormData }) {
         )}
         <p className="mt-4 text-sm font-semibold">{t.admin.status}</p>
         <Choice value={f.status} onChange={v => set("status", v)}
-          options={[["open", t.admin.statuses.open], ["running", t.admin.statuses.running], ["closed", t.admin.statuses.closed]]} />
+          options={[["draft", t.ev.draftTag], ["open", t.admin.statuses.open], ["running", t.admin.statuses.running], ["closed", t.admin.statuses.closed]]} />
         <p className="mt-4 text-[13px] text-muted">{t.admin.linkStays}</p>
         <Status msg={msg} />
         <button disabled={pending} className="btn btn-neon mt-5 w-full disabled:opacity-50">{pending ? "…" : t.admin.save}</button>

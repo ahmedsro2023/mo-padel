@@ -27,7 +27,8 @@ export default async function EditTournamentPage({ params }: { params: Promise<{
   const admin = await isAdmin(await getDb(), me.id);
   if (x.organizerId !== me.id && !admin) notFound();
   const venues = x.organizerId ? await listVenues(x.organizerId) : [];
-  const status = x.status === "running" || x.status === "closed" ? x.status : "open";
+  const status = x.status === "running" || x.status === "closed" || x.status === "draft" ? x.status : "open";
+  const close = x.applicationsCloseAt ? dubaiDateTime(x.applicationsCloseAt) : null;
   return (
     <main>
       <Container className="mt-4">
@@ -38,6 +39,9 @@ export default async function EditTournamentPage({ params }: { params: Promise<{
           venues: venues.map(v => ({ id: v.id, name: v.name })), capacity: x.capacity, levelMin: x.levelMin, levelMax: x.levelMax,
           approvalMode: x.approvalMode, prize: x.prize ?? "", rules: x.rules ?? "", status, social: x.playType === "social",
           back: admin && x.organizerId !== me.id ? "/org/admin?tab=tournaments" : "/org",
+          description: x.description ?? "", endTime: x.endsAt ? dubaiDateTime(x.endsAt).time : "",
+          closeDate: close?.date ?? "", closeTime: close?.time ?? "18:00", isPrivate: x.isPrivate, courts: x.courts.join(", "),
+          category: x.category ?? "", socialEntry: x.socialEntry,
         }} />
       </Container>
     </main>

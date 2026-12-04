@@ -101,7 +101,7 @@ export default async function AdminPage({ searchParams }: Props) {
               <b className="block truncate">{x.name} {x.example && <span className="ms-1 rounded-full bg-ink/5 px-2 text-xs text-muted">{t.admin.example}</span>}</b>
               <span className="text-[13px] text-muted">
                 {fmtDay(x.startsAt, t.locale)} · <Ltr>{fmtTime(x.startsAt, t.locale)}</Ltr> · {x.venue} · {fill(t.admin.by, { name: x.organizerName })}
-                {" · "}{x.status === "open" || x.status === "running" || x.status === "closed" ? t.admin.statuses[x.status] : x.status}
+                {" · "}{t.status[x.status]}{x.category && <> · {x.category}</>}
               </span>
             </div>
             <Link href={`/org/t/${x.id}`} className="btn btn-ghost btn-sm">{t.admin.manageAll}</Link>

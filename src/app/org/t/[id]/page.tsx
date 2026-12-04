@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { fmtDay, fmtTime, r1 } from "@/components/format";
 import { ChannelForm, RequestCard } from "@/components/org/ManageClient";
+import { EventTools } from "@/components/org/EventTools";
 import { ShareActions } from "@/components/ShareActions";
 import {CapacityBar, Container, Icon, Ltr } from "@/components/ui";
 import { StatusPill } from "@/components/StatusPill";
@@ -14,7 +15,7 @@ import { isAdmin } from "@/lib/auth/accounts";
 import { currentOrganizer } from "@/lib/auth/current";
 import { getDb } from "@/lib/db/client";
 import { PHOTOS } from "@/lib/data/photos";
-import { channelsOf, findById, listRequests, listTeams } from "@/lib/data/tournaments";
+import { channelsOf, findById, listRequests, listTeams, seriesOf } from "@/lib/data/tournaments";
 import { placesLeft } from "@/lib/data/types";
 import { channelUrl, shareText, shortUrl, tournamentUrl, whatsappShareUrl } from "@/lib/links/share";
 
@@ -39,7 +40,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
   const decided = requests.filter(r => r.status !== "pending");
   const url = tournamentUrl(x.slug);
   const text = shareText(x, t.locale);
-  const channels = await channelsOf(x.id);
+  const [channels, series] = await Promise.all([channelsOf(x.id), seriesOf(x.seriesId, true)]);
 
   return (
     <main>
@@ -58,7 +59,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
                 <StatusPill status={x.status} full={placesLeft(x) === 0} onDark />
                 {created && <span className="rounded-full bg-neon px-3 py-1 text-xs font-extrabold text-ink">{t.org.readyTitle}</span>}
               </div>
-              <h1 className="mt-3 text-3xl font-extrabold md:text-4xl">{x.name}</h1>
+              <h1 className="mt-3 text-3xl font-extrabold md:text-4xl">{x.name}{x.category && <span className="text-neon"> · {x.category}</span>}</h1>
               <p className="mt-1 text-white/80">{fmtDay(x.startsAt, t.locale)} · <Ltr>{fmtTime(x.startsAt, t.locale)}</Ltr> · {x.venue}</p>
               {created && <p className="mt-3 max-w-lg text-sm text-white/85">{t.org.readySub}</p>}
               <p className="mt-5 rounded-2xl border border-white/25 bg-white/10 p-4 text-start text-lg font-bold break-all" dir="ltr">
@@ -125,6 +126,22 @@ export default async function ManagePage({ params, searchParams }: Props) {
 
         {/* sidebar: share tools */}
         <aside className="flex flex-col gap-4 lg:sticky lg:top-24">
+          {series.length > 1 && (
+            <section className="glass rounded-[26px] p-5">
+              <h2 className="font-bold">{t.ev.categories}</h2>
+              <ul className="mt-2">
+                {series.map(c => (
+                  <li key={c.id} className="border-b border-ink/10 last:border-0">
+                    <Link href={`/org/t/${c.id}`} aria-current={c.id === x.id ? "page" : undefined}
+                      className={`flex items-center justify-between py-2.5 text-sm ${c.id === x.id ? "font-bold text-blue" : ""}`}>
+                      <span>{c.category ?? c.name}</span><Ltr>{fmtTime(c.startsAt, t.locale)}</Ltr>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <EventTools id={x.id} draft={x.status === "draft"} />
           <section className="glass rounded-[26px] p-5">
             <h2 className="font-bold">{t.org.waMsg}</h2>
             <p className="mt-2 rounded-2xl bg-white p-3.5 text-sm leading-relaxed whitespace-pre-line">{text}</p>

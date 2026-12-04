@@ -92,8 +92,20 @@ export const tournaments = pgTable("tournaments", {
   venueId: uuid("venue_id").references(() => venues.id),
   /** demo content: shown with an "Example" tag, can't be applied to; hidden when SHOW_EXAMPLES=0 */
   example: boolean("example").notNull().default(false),
+  /** what the event is about, shown on its page */
+  description: text("description"),
+  endsAt: timestamp("ends_at", { withTimezone: true }),
+  /** private: not listed anywhere; only people with the link can see it and sign up */
+  isPrivate: boolean("is_private").notNull().default(false),
+  /** court names or numbers used on the day */
+  courts: text("courts").array().notNull().default(sql`'{}'::text[]`),
+  /** categories of one event share a series id; `category` is this one's label (e.g. "Beginners") */
+  seriesId: uuid("series_id"),
+  category: text("category"),
+  /** social: how players sign up — alone, as a pair, or either */
+  socialEntry: text("social_entry", { enum: ["solo", "pairs", "both"] }).notNull().default("solo"),
   createdAt: createdAt(),
-}, t => [index("tournaments_status_starts_idx").on(t.status, t.startsAt)]);
+}, t => [index("tournaments_status_starts_idx").on(t.status, t.startsAt), index("tournaments_series_idx").on(t.seriesId)]);
 
 /** Old slugs keep redirecting forever so shared WhatsApp links never break. */
 export const slugHistory = pgTable("slug_history", {

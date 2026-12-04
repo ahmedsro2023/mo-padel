@@ -8,7 +8,7 @@ import { placesLeft, type TournamentView } from "@/lib/data/types";
 import { levelGroup } from "@/lib/levels";
 import { dayOfMonth, fmtDay, fmtTime, r1, shortMonth } from "./format";
 import {CapacityBar, Icon, Ltr } from "./ui";
-import { ExampleTag, PlayTypeTag, StatusPill } from "./StatusPill";
+import { EventTags, ExampleTag, StatusPill } from "./StatusPill";
 
 const levelRange = (x: TournamentView) => `${r1(x.levelMin)}–${r1(x.levelMax)}`;
 
@@ -33,7 +33,7 @@ export async function TournamentCard({ tournament: x }: { tournament: Tournament
           className="object-cover transition-transform duration-500 group-hover:scale-105" />
         <div className="absolute inset-0 bg-gradient-to-t from-deep/70 via-transparent to-transparent" />
         <div className="absolute inset-x-3 top-3 flex items-start justify-between">
-          <div className="flex flex-wrap gap-1.5"><StatusPill status={x.status} full={left === 0} onDark /><PlayTypeTag type={x.playType} onDark />{x.example && <ExampleTag onDark />}</div>
+          <div className="flex flex-wrap gap-1.5"><StatusPill status={x.status} full={left === 0} onDark /><EventTags x={x} onDark />{x.example && <ExampleTag onDark />}</div>
           <DateTile d={x.startsAt} />
         </div>
         <p className="absolute bottom-3 start-3 flex items-center gap-1 text-sm font-semibold text-white">
@@ -74,7 +74,7 @@ export async function PosterCard({ tournament: x }: { tournament: TournamentView
         className="object-cover transition-transform duration-700 group-hover:scale-105" />
       <div className="absolute inset-0 bg-gradient-to-t from-deep via-deep/40 to-transparent" />
       <div className="absolute inset-x-4 top-4 flex items-start justify-between">
-        <div className="flex flex-wrap gap-1.5"><StatusPill status={x.status} full={left === 0} onDark /><PlayTypeTag type={x.playType} onDark />{x.example && <ExampleTag onDark />}</div>
+        <div className="flex flex-wrap gap-1.5"><StatusPill status={x.status} full={left === 0} onDark /><EventTags x={x} onDark />{x.example && <ExampleTag onDark />}</div>
         <DateTile d={x.startsAt} />
       </div>
       <div className="relative p-5">

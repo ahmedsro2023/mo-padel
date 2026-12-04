@@ -16,6 +16,7 @@ import { writeTournament } from "@/lib/db/uow";
 import { checkSlug, slugify, type SlugCheck } from "@/lib/links/slug";
 import { shortCode } from "@/lib/links/short-code";
 import { createTournamentSchema, suggestFormat } from "@/lib/validation";
+import { eventExtras } from "@/lib/data/event-extras";
 
 /** Live slug suggestion + availability while the organizer types the name. */
 export async function suggestSlug(name: string, startsAt: string): Promise<{ slug: string; check: SlugCheck }> {
@@ -33,7 +34,14 @@ export interface CreateDraft {
   playType: "social" | "competition"; rules: string;
   /** -1 = the place's court photo */
   prize?: string; coverIndex: number;
+  league?: boolean; description?: string;
+  /** full ISO times, or "" */
+  endsAt?: string; closesAt?: string;
+  isPrivate?: boolean; courts?: string[]; category?: string; socialEntry?: "solo" | "pairs" | "both";
+  /** save without publishing */
+  draft?: boolean;
 }
+
 
 export type CreateResult = { ok: false; error: "login" | "slug" | "invalid"; field?: string; check?: SlugCheck };
 
@@ -109,12 +117,14 @@ export async function createTournament(d: CreateDraft): Promise<CreateResult> {
   if (!place) return { ok: false, error: "invalid", field: "venue" };
   const social = d.playType === "social";
   const parsed = createTournamentSchema.safeParse({
-    ...d, venue: place.name, startsAt: new Date(d.startsAt), format: suggestFormat(d.capacity), prize: d.prize || undefined,
+    ...d, venue: place.name, startsAt: new Date(d.startsAt), format: d.league && !social ? "league" : suggestFormat(d.capacity), prize: d.prize || undefined,
     // social: no levels, no approvals, no rules
     ...(social ? { levelMin: 0, levelMax: 7, teamCap: null, approvalMode: "auto" } : {}),
   });
   if (!parsed.success) return { ok: false, error: "invalid", field: String(parsed.error.issues[0]?.path[0] ?? "") };
   const v = parsed.data;
+  const { closesBad, ...extras } = eventExtras(d, v.startsAt);
+  if (closesBad) return { ok: false, error: "invalid", field: "closesAt" };
   const rules = social ? null : d.rules.trim().slice(0, RULES_MAX) || null;
   const cover = d.coverIndex === -1 && place.photoUrl ? place.photoUrl : COVER_CHOICES[d.coverIndex] ?? COVER_CHOICES[0]!;
   const id = crypto.randomUUID();
@@ -125,8 +135,8 @@ export async function createTournament(d: CreateDraft): Promise<CreateResult> {
         id, slug: v.slug, shortCode: shortCode(), name: v.name, startsAt: v.startsAt, venue: v.venue,
         levelMin: v.levelMin, levelMax: v.levelMax, teamCap: v.teamCap, capacity: v.capacity, format: v.format,
         matchFormat: v.matchFormat, approvalMode: v.approvalMode, prize: v.prize ?? null,
-        coverUrl: cover, status: "open", organizerId: org.player.id,
-        playType: social ? "social" : "competition", rules, venueId: place.id,
+        coverUrl: cover, status: d.draft ? "draft" : "open", organizerId: org.player.id,
+        playType: social ? "social" : "competition", rules, venueId: place.id, ...extras,
       });
       await tx.insert(s.tournamentOrganizers).values({ tournamentId: id, playerId: org.player.id, role: "full" });
       await tx.insert(s.activityLog).values({
@@ -188,4 +198,67 @@ export async function loadExamplesAction(): Promise<{ ok: boolean }> {
   const ok = await insertExamples(await getDb());
   revalidatePath("/", "layout");
   return { ok };
+}
+
+/** Draft → open: players can see it and sign up. */
+export async function publishAction(tournamentId: string) {
+  const own = await ownTournament(tournamentId);
+  if (!own) return { ok: false as const };
+  const db = await getDb();
+  await db.update(s.tournaments).set({ status: "open" }).where(and(eq(s.tournaments.id, tournamentId), eq(s.tournaments.status, "draft")));
+  revalidatePath("/", "layout");
+  return { ok: true as const };
+}
+
+async function freeSlug(base: string) {
+  const taken = await takenSlugs();
+  const root = base.slice(0, 28).replace(/-+$/, "");
+  for (let i = 0; i < 50; i++) {
+    const slug = i === 0 ? root : `${root}-${i + 1}`;
+    if (checkSlug(slug, taken).ok) return slug;
+  }
+  return `${root.slice(0, 20)}-${shortCode().toLowerCase()}`;
+}
+
+/**
+ * Copy an event. `category` set: a new category of the same event (same day, its own time, open
+ * like the original). Otherwise a new draft one week later.
+ */
+export async function copyEventAction(tournamentId: string, category?: { name: string; time: string }) {
+  const own = await ownTournament(tournamentId);
+  if (!own) return { ok: false as const, error: "forbidden" as const };
+  const db = await getDb();
+  const [src] = await db.select().from(s.tournaments).where(eq(s.tournaments.id, tournamentId));
+  if (!src) return { ok: false as const, error: "forbidden" as const };
+  const label = category?.name.trim().slice(0, 30) ?? "";
+  if (category && label.length < 2) return { ok: false as const, error: "category" as const };
+
+  let startsAt = new Date(+src.startsAt + 7 * 86_400_000);
+  if (category) {
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dubai", year: "numeric", month: "2-digit", day: "2-digit" }).format(src.startsAt);
+    const at = new Date(`${day}T${/^\d\d:\d\d$/.test(category.time) ? category.time : "19:00"}:00+04:00`);
+    startsAt = Number.isNaN(+at) ? src.startsAt : at;
+  }
+  const shift = +startsAt - +src.startsAt;
+  const id = crypto.randomUUID();
+  const seriesId = category ? src.seriesId ?? src.id : null;
+  const slug = await freeSlug(category ? `${src.slug}-${slugify(label) || "cat"}` : slugify(src.name, startsAt) || src.slug);
+  const { id: _i, slug: _s, shortCode: _c, createdAt: _d, champion: _ch, ...rest } = src;
+  await db.transaction(async tx => {
+    if (category && !src.seriesId) await tx.update(s.tournaments).set({ seriesId }).where(eq(s.tournaments.id, src.id));
+    await tx.insert(s.tournaments).values({
+      ...rest, id, slug, shortCode: shortCode(), startsAt, offlineTeams: 0, example: false, featured: false,
+      category: category ? label : src.category, seriesId,
+      status: category ? (src.status === "draft" ? "draft" : "open") : "draft",
+      endsAt: src.endsAt && !category ? new Date(+src.endsAt + shift) : category ? null : src.endsAt,
+      applicationsCloseAt: src.applicationsCloseAt && !category ? new Date(+src.applicationsCloseAt + shift) : src.applicationsCloseAt,
+    });
+    await tx.insert(s.tournamentOrganizers).values({ tournamentId: id, playerId: src.organizerId ?? own.org.player.id, role: "full" });
+    await tx.insert(s.activityLog).values({
+      tournamentId: id, actorType: "organizer", actorId: own.org.player.id, action: category ? "tournament.category_added" : "tournament.copied",
+      payload: { from: src.id },
+    });
+  });
+  revalidatePath("/", "layout");
+  redirect(category ? `/org/t/${id}` : `/org/t/${id}/edit`);
 }

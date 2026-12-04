@@ -38,7 +38,7 @@ export async function ExampleNote({ kind }: { kind: "tournament" | "match" }) {
 }
 
 /** Social or Competition, so players know at a glance whether levels and rules apply. */
-export async function PlayTypeTag({ type, onDark }: { type: "social" | "competition"; onDark?: boolean }) {
+export async function PlayTypeTag({ type, league, onDark }: { type: "social" | "competition"; league?: boolean; onDark?: boolean }) {
   const t = await getT();
   const social = type === "social";
   const cls = social
@@ -46,7 +46,22 @@ export async function PlayTypeTag({ type, onDark }: { type: "social" | "competit
     : onDark ? "bg-white/20 text-white backdrop-blur-md" : "bg-blue/10 text-blue";
   return (
     <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-extrabold ${cls}`}>
-      {social ? t.play.socialBadge : t.play.competitionBadge}
+      {social ? t.play.socialBadge : league ? t.ev.league : t.play.competitionBadge}
     </span>
+  );
+}
+
+/** Type (social / tournament / league), then category, draft and private when they apply. */
+export async function EventTags({ x, onDark }: {
+  x: { playType: "social" | "competition"; format: string; category: string | null; status: string; isPrivate: boolean }; onDark?: boolean;
+}) {
+  const t = await getT();
+  const cls = `inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-extrabold ${onDark ? "bg-white/20 text-white backdrop-blur-md" : "bg-ink/5 text-ink"}`;
+  return (
+    <>
+      <PlayTypeTag type={x.playType} league={x.format === "league"} onDark={onDark} />
+      {x.category && <span className={cls}>{x.category}</span>}
+      {x.isPrivate && <span className={cls}>{t.ev.privateTag}</span>}
+    </>
   );
 }

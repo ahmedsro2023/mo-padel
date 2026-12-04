@@ -34,6 +34,10 @@ export interface ApplyTournament {
   playType: "social" | "competition";
   /** competition rules players must agree to (null or empty = none) */
   rules: string | null;
+  /** sign-up closes at this time (null = when the event starts) */
+  closesAt?: Date | null;
+  /** social only: sign up alone, as a pair, or either */
+  socialEntry?: "solo" | "pairs" | "both";
   /** Teams confirmed before this store existed (seed data). */
   baseTeams: number;
 }

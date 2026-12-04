@@ -5,6 +5,7 @@ import * as s from "@/lib/db/schema";
 import { writeTournament } from "@/lib/db/uow";
 import { RULES_MAX } from "@/content/padel-rules";
 import { ratingSchema } from "@/lib/validation";
+import { eventExtras } from "@/lib/data/event-extras";
 
 /**
  * Editing and deleting players, tournaments and open matches. Callers check who may do it
@@ -95,9 +96,11 @@ export async function deleteTournament(db: DB, tournamentId: string) {
 export interface TournamentEdit {
   name: string; startsAt: string; venueId: string | null; venueName: string; capacity: number;
   levelMin: number; levelMax: number; approvalMode: "auto" | "manual"; prize: string; rules: string;
-  status: "open" | "running" | "closed";
+  status: "draft" | "open" | "running" | "closed";
+  description: string; endsAt: string; closesAt: string; isPrivate: boolean; courts: string[]; category: string;
+  socialEntry: "solo" | "pairs" | "both";
 }
-export type TournamentEditError = "name" | "date" | "capacity" | "capacity_low" | "levels" | "venue";
+export type TournamentEditError = "name" | "date" | "capacity" | "capacity_low" | "levels" | "venue" | "closes";
 
 /** Change a tournament's details. The link (slug) never changes, so shared links keep working. */
 export async function updateTournament(db: DB, tournamentId: string, d: TournamentEdit, taken: number):
@@ -116,11 +119,13 @@ export async function updateTournament(db: DB, tournamentId: string, d: Tourname
   if (!social && (!lo.success || !hi.success || lo.data > hi.data)) return { ok: false, error: "levels" };
   const venue = d.venueName.trim();
   if (venue.length < 2) return { ok: false, error: "venue" };
+  const { closesBad, ...extras } = eventExtras(d, startsAt);
+  if (closesBad) return { ok: false, error: "closes" };
 
   await db.update(s.tournaments).set({
     name, startsAt, capacity: d.capacity, venue, venueId: d.venueId,
     ...(social ? {} : { levelMin: lo.data!, levelMax: hi.data!, approvalMode: d.approvalMode, rules: d.rules.trim().slice(0, RULES_MAX) || null }),
-    prize: d.prize.trim().slice(0, 120) || null, status: d.status,
+    prize: d.prize.trim().slice(0, 120) || null, status: d.status, ...extras,
   }).where(eq(s.tournaments.id, tournamentId));
   return { ok: true };
 }

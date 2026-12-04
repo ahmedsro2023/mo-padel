@@ -19,6 +19,8 @@ import { PHONE_FLAG, PHONE_PLACEHOLDER } from "@/lib/region";
 export interface SheetTournament {
   id: string; name: string; levelMin: number; levelMax: number; teamCap: number | null;
   playType: "social" | "competition";
+  /** social: alone, as a pair, or either */
+  socialEntry?: "solo" | "pairs" | "both";
   /** competition rules the player must agree to (null = none) */
   rules: string | null;
 }
@@ -38,7 +40,10 @@ export function ApplySheet({ open, onClose, me: initialMe, tournament, channelKe
   const router = useRouter();
   const [me, setMe] = useState<ProfileDraft | null>(initialMe);
   // social: no choices to make (everyone comes alone), straight to confirm
-  const social = tournament.playType === "social";
+  const isSocial = tournament.playType === "social";
+  const entry = tournament.socialEntry ?? "solo";
+  // `social` = the quick path: social and everyone signs up alone
+  const social = isSocial && entry === "solo";
   const afterAuth: Step = social ? "review" : "mode";
   const [step, setStep] = useState<Step>(initialMe ? afterAuth : "auth");
   const [agreed, setAgreed] = useState(false);
@@ -115,8 +120,8 @@ export function ApplySheet({ open, onClose, me: initialMe, tournament, channelKe
         {([
           ["invite", t.apply.modeInvite, t.apply.modeInviteSub],
           ["phone", t.apply.modePhone, t.apply.modePhoneSub],
-          ["solo", t.apply.modeSolo, t.apply.modeSoloSub],
-        ] as const).map(([k, title, sub], i) => (
+          ["solo", isSocial ? t.ev.solo : t.apply.modeSolo, isSocial ? t.play.mixedSub : t.apply.modeSoloSub],
+        ] as const).filter(([k]) => !(isSocial && entry === "pairs" && k === "solo")).map(([k, title, sub], i) => (
           <button key={k} type="button" role="radio" aria-checked={mode === k} data-autofocus={i === 0 ? true : undefined}
             onClick={() => { setMode(k); setError(null); }}
             className={`w-full rounded-[22px] border-[1.5px] bg-white p-4 text-start ${
@@ -168,7 +173,7 @@ export function ApplySheet({ open, onClose, me: initialMe, tournament, channelKe
 
   if (step === "review" && me) {
     const p = partnerFound ?? partner;
-    const partnerLabel = social ? t.play.mixed : mode === "solo" ? t.apply.partnerSolo : mode === "invite" ? t.apply.partnerByLink : `${p.name} · ${r1(p.rating)}`;
+    const partnerLabel = social || (isSocial && mode === "solo") ? t.play.mixed : mode === "solo" ? t.apply.partnerSolo : mode === "invite" ? t.apply.partnerByLink : `${p.name} · ${r1(p.rating)}`;
     const range = `${r1(tournament.levelMin)}–${r1(tournament.levelMax)}`;
     body = (
       <div>
@@ -182,8 +187,8 @@ export function ApplySheet({ open, onClose, me: initialMe, tournament, channelKe
             ))}
         </dl>
         <div className="mt-3 flex flex-col gap-2">
-          {social ? (
-            <p className="flex items-center gap-2 rounded-2xl bg-ok-bg px-3.5 py-3 text-sm text-[#0b5a30]"><Icon name="users" />{t.play.socialNote}</p>
+          {isSocial ? (
+            <p className="flex items-center gap-2 rounded-2xl bg-ok-bg px-3.5 py-3 text-sm text-[#0b5a30]"><Icon name="users" />{mode === "solo" ? t.play.socialNote : t.play.inSub}</p>
           ) : warnings.length === 0 ? (
             <p className="flex items-center gap-2 rounded-2xl bg-ok-bg px-3.5 py-3 text-sm text-[#0b5a30]"><Icon name="check" />{t.apply.allGood}</p>
           ) : warnings.map(w => (
@@ -206,8 +211,8 @@ export function ApplySheet({ open, onClose, me: initialMe, tournament, channelKe
       <div>
         <div className="text-center">
           <div className="mx-auto grid size-16 place-items-center rounded-full bg-ok-bg text-ok"><Icon name="check" className="size-7" /></div>
-          <h2 className="mt-3 text-xl font-bold">{fill(social ? t.play.doneTitle : t.apply.doneTitle, { name: tournament.name })}</h2>
-          <p className="mt-1 text-sm text-muted">{social ? t.play.inSub : t.apply.doneSub}</p>
+          <h2 className="mt-3 text-xl font-bold">{fill(isSocial ? t.play.doneTitle : t.apply.doneTitle, { name: tournament.name })}</h2>
+          <p className="mt-1 text-sm text-muted">{isSocial ? t.play.inSub : t.apply.doneSub}</p>
         </div>
         {inviteUrl && (
           <div className="mt-4 rounded-[22px] border border-ink/10 bg-white p-3.5">

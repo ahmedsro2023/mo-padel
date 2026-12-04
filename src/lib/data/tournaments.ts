@@ -35,6 +35,7 @@ export async function listTournaments(f: ListFilter = {}): Promise<TournamentVie
   const rows = await selectViews(and(
     inArray(s.tournaments.status, f.status ? [f.status] : ["open", "running", "closed"]),
     examplesHidden() ? eq(s.tournaments.example, false) : undefined,
+    eq(s.tournaments.isPrivate, false),
     f.level == null ? undefined : and(sql`${s.tournaments.levelMin} <= ${f.level}`, sql`${s.tournaments.levelMax} + 0.05 >= ${f.level}`),
   ));
   return rows.sort((a, b) => order[a.status]! - order[b.status]! || +a.startsAt - +b.startsAt);
@@ -155,4 +156,11 @@ export async function siteStats() {
 /** Admin: every tournament, newest first. */
 export async function listAllTournaments(): Promise<TournamentView[]> {
   return selectViews(undefined, "created");
+}
+
+/** The categories of one event (same series), earliest first. Drafts only for the organizer's views. */
+export async function seriesOf(seriesId: string | null, withDrafts = false): Promise<TournamentView[]> {
+  if (!seriesId) return [];
+  const rows = await selectViews(and(eq(s.tournaments.seriesId, seriesId)));
+  return rows.filter(r => withDrafts || r.status !== "draft").sort((a, b) => +a.startsAt - +b.startsAt);
 }

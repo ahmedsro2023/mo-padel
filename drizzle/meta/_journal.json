@@ -36,6 +36,13 @@
       "when": 1796398790630,
       "tag": "0004_player_passwords_and_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796400412488,
+      "tag": "0005_event_details",
+      "breakpoints": true
     }
   ]
 }

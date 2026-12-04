@@ -36,7 +36,16 @@ export function CreateForm({ venues, covers }: { venues: Venue[]; covers: readon
   const [check, setCheck] = useState<SlugCheck | null>(null);
   const [date, setDate] = useState(ymd(days[0]!));
   const [time, setTime] = useState("19:00");
-  const [playType, setPlayType] = useState<CreateDraft["playType"]>("competition");
+  const [kind, setKind] = useState<"social" | "competition" | "league">("competition");
+  const playType: CreateDraft["playType"] = kind === "social" ? "social" : "competition";
+  const [description, setDescription] = useState("");
+  const [endTime, setEndTime] = useState("");
+  const [closeDate, setCloseDate] = useState("");
+  const [closeTime, setCloseTime] = useState("18:00");
+  const [isPrivate, setPrivate] = useState(false);
+  const [courtsText, setCourtsText] = useState("");
+  const [category, setCategory] = useState("");
+  const [socialEntry, setSocialEntry] = useState<"solo" | "pairs" | "both">("solo");
   const [rules, setRules] = useState<string>(defaultRules(t.locale));
   const [place, setPlace] = useState<Venue | null>(venues.length === 1 ? venues[0]! : null);
   const social = playType === "social";
@@ -70,7 +79,7 @@ export function CreateForm({ venues, covers }: { venues: Venue[]; covers: readon
     return () => clearTimeout(timer.current);
   }, [name, slug, manual, startsAt]);
 
-  const submit = () => {
+  const submit = (draft: boolean) => {
     setError(null);
     if (name.trim().length < 3) return setError(t.org.slugErr.empty);
     if (!check?.ok) return setError(t.org.slugErr[check?.ok === false ? check.reason : "empty"]);
@@ -79,9 +88,14 @@ export function CreateForm({ venues, covers }: { venues: Venue[]; covers: readon
       const r = await createTournament({
         name: name.trim(), slug, startsAt, venueId: place.id, levelMin, levelMax, teamCap, capacity,
         matchFormat, approvalMode, prize: prize.trim(), coverIndex: cover, playType, rules,
+        league: kind === "league", description, isPrivate, category, socialEntry, draft,
+        endsAt: endTime ? `${date}T${endTime}:00${UTC_OFFSET}` : "",
+        closesAt: closeDate ? `${closeDate}T${closeTime || "18:00"}:00${UTC_OFFSET}` : "",
+        courts: courtsText.split(/[,،\n]/).map(c => c.trim()).filter(Boolean),
       });
       // success redirects; we only get here on failure
       if (r?.error === "slug" && r.check && !r.check.ok) { setCheck(r.check); setError(t.org.slugErr[r.check.reason]); }
+      else if (r?.field === "closesAt") setError(t.ev.err.closes);
       else if (r) setError(t.org.invalid);
     });
   };
@@ -89,13 +103,16 @@ export function CreateForm({ venues, covers }: { venues: Venue[]; covers: readon
   const levelGroupOn = (i: number) => levelMin === LEVEL_GROUPS[i]!.min && Math.abs(levelMax - LEVEL_GROUPS[i]!.max) < 0.01;
 
   return (
-    <form noValidate onSubmit={e => { e.preventDefault(); submit(); }} className="flex flex-col gap-4 pb-28 md:pb-0">
+    <form noValidate onSubmit={e => { e.preventDefault(); submit(false); }} className="flex flex-col gap-4 pb-28 md:pb-0">
       <Card>
         <label htmlFor="nName" className="block text-sm font-semibold">{t.org.name}</label>
         <Field>
           <input id="nName" autoFocus maxLength={60} placeholder={t.org.namePh} value={name} onChange={e => setName(e.target.value)}
             className="min-w-0 flex-1 bg-transparent py-3.5 text-[17px] outline-none" />
         </Field>
+        <label htmlFor="nDesc" className="mt-4 block text-sm font-semibold">{t.ev.description}</label>
+        <textarea id="nDesc" value={description} maxLength={1500} rows={3} placeholder={t.ev.descriptionPh} onChange={e => setDescription(e.target.value)}
+          className="mt-2 w-full resize-y rounded-2xl border border-ink/10 bg-white p-3.5 text-[15px] leading-relaxed outline-none focus:border-blue" />
         <label htmlFor="nSlug" className="mt-4 block text-sm font-semibold">{t.org.link}</label>
         <Field ltr>
           <span className="font-semibold text-muted">mopadel.app/t/</span>
@@ -124,20 +141,20 @@ export function CreateForm({ venues, covers }: { venues: Venue[]; covers: readon
 
       <Card>
         <p className="text-sm font-semibold">{t.play.title}</p>
-        <div role="radiogroup" aria-label={t.play.title} className="mt-2 grid gap-2.5 sm:grid-cols-2">
-          {(["social", "competition"] as const).map(k => {
-            const on = playType === k;
+        <div role="radiogroup" aria-label={t.play.title} className="mt-2 grid gap-2.5 sm:grid-cols-3">
+          {(["social", "competition", "league"] as const).map(k => {
+            const on = kind === k;
             return (
-              <button key={k} type="button" role="radio" aria-checked={on} onClick={() => setPlayType(k)}
+              <button key={k} type="button" role="radio" aria-checked={on} onClick={() => setKind(k)}
                 className={`rounded-2xl border-2 p-4 text-start transition ${on ? (k === "social" ? "border-[#0b8a4a] bg-ok-bg" : "border-blue bg-blue/5") : "border-ink/10 bg-white"}`}>
                 <span className="flex items-center gap-2 font-bold">
                   <span className={`grid size-8 place-items-center rounded-full ${k === "social" ? "bg-[#0b8a4a] text-white" : "bg-blue text-white"}`}>
                     <Icon name={k === "social" ? "users" : "trophy"} className="size-4" />
                   </span>
-                  {t.play[k]}
+                  {k === "social" ? t.play.social : k === "league" ? t.ev.league : t.ev.tournament}
                   {on && <Icon name="check" className="ms-auto size-5" />}
                 </span>
-                <span className="mt-2 block text-[13px] leading-snug text-muted">{k === "social" ? t.play.socialSub : t.play.competitionSub}</span>
+                <span className="mt-2 block text-[13px] leading-snug text-muted">{k === "social" ? t.play.socialSub : k === "league" ? t.ev.leagueSub : t.ev.tournamentSub}</span>
               </button>
             );
           })}
@@ -157,6 +174,8 @@ export function CreateForm({ venues, covers }: { venues: Venue[]; covers: readon
           <Field><input aria-label={t.org.date} type="date" value={date} onChange={e => e.target.value && setDate(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3 outline-none" /></Field>
           <Field><input aria-label={t.org.time} type="time" value={time} onChange={e => e.target.value && setTime(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3 outline-none" /></Field>
         </div>
+        <label htmlFor="nEnd" className="mt-3 block text-sm font-semibold">{t.ev.ends}</label>
+        <Field><input id="nEnd" type="time" value={endTime} onChange={e => setEndTime(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3 outline-none" /></Field>
       </Card>
 
       <Card>
@@ -202,6 +221,25 @@ export function CreateForm({ venues, covers }: { venues: Venue[]; covers: readon
         </>}
       </Card>
 
+      <Card>
+        <p className="text-sm font-semibold">{t.ev.signup}</p>
+        {social && <>
+          <p className="mt-3 text-sm font-semibold">{t.ev.socialEntry}</p>
+          <Seg value={socialEntry} onChange={setSocialEntry} options={[["solo", t.ev.solo], ["pairs", t.ev.pairs], ["both", t.ev.both]]} />
+          <p className="mt-2 text-[13px] text-muted">{socialEntry === "solo" ? t.ev.soloSub : socialEntry === "pairs" ? t.ev.pairsSub : t.ev.bothSub}</p>
+        </>}
+        <p className="mt-4 text-sm font-semibold">{t.ev.closes}</p>
+        <div className="grid grid-cols-2 gap-3">
+          <Field><input aria-label={t.ev.closes} type="date" value={closeDate} max={date} onChange={e => setCloseDate(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3 outline-none" /></Field>
+          <Field><input aria-label={t.org.time} type="time" value={closeTime} onChange={e => setCloseTime(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3 outline-none" /></Field>
+        </div>
+        <p className="mt-2 text-[13px] text-muted">{t.ev.closesHint}</p>
+        <label className="mt-4 flex items-start gap-3 rounded-2xl bg-ink/5 p-3.5">
+          <input type="checkbox" checked={isPrivate} onChange={e => setPrivate(e.target.checked)} className="mt-1 size-5 accent-blue" />
+          <span><b className="block text-sm">{t.ev.private}</b><span className="text-[13px] text-muted">{t.ev.privateSub}</span></span>
+        </label>
+      </Card>
+
       {!social && (
         <Card>
           <label htmlFor="nRules" className="flex items-center gap-2 text-sm font-semibold"><Icon name="rules" className="size-4" /> {t.rules.title}</label>
@@ -242,6 +280,10 @@ export function CreateForm({ venues, covers }: { venues: Venue[]; covers: readon
             <input id="cap" type="range" min={0} max={14} step={0.1} value={teamCap ?? 14} dir="ltr" className="w-full accent-blue"
               onChange={e => { const v = Number(e.target.value); setTeamCap(v >= 14 ? null : v); }} />
             </>}
+            <label htmlFor="nCat" className="mt-2 text-sm font-semibold">{t.ev.category}</label>
+            <Field><input id="nCat" maxLength={30} placeholder={t.ev.categoryPh} value={category} onChange={e => setCategory(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3.5 outline-none" /></Field>
+            <label htmlFor="nCourts" className="mt-2 text-sm font-semibold">{t.ev.courts}</label>
+            <Field><input id="nCourts" maxLength={200} placeholder={t.ev.courtsPh} value={courtsText} onChange={e => setCourtsText(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3.5 outline-none" /></Field>
             <label htmlFor="prize" className="mt-2 text-sm font-semibold">{t.org.prize}</label>
             <Field><input id="prize" maxLength={120} placeholder={t.org.prizePh} value={prize} onChange={e => setPrize(e.target.value)} className="min-w-0 flex-1 bg-transparent py-3.5 outline-none" /></Field>
           </div>
@@ -251,7 +293,10 @@ export function CreateForm({ venues, covers }: { venues: Venue[]; covers: readon
       {error && <p role="alert" className="text-center text-sm font-semibold text-[#c42a43]">{error}</p>}
       <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(10px+env(safe-area-inset-bottom))] md:static md:p-0">
         <div className="glass mx-auto max-w-[480px] rounded-full p-2 md:max-w-none md:rounded-none md:border-0 md:bg-transparent md:p-0 md:shadow-none md:backdrop-blur-none">
-          <Primary pending={pending}>{t.org.create}</Primary>
+          <div className="flex gap-2">
+            <button type="button" disabled={pending} onClick={() => submit(true)} className="btn btn-ghost mt-4 flex-none disabled:opacity-50">{t.ev.draft}</button>
+            <div className="flex-1"><Primary pending={pending}>{t.ev.publish}</Primary></div>
+          </div>
         </div>
       </div>
     </form>

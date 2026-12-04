@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { assignSides, type PlaySide } from "@/lib/engine/pairing";
 import { applicationWarnings, autoApproves, type Warning } from "./rules";
-import type { Entry, EntryStatus, Player, Registration, Store, Team } from "./store";
+import type { ApplyTournament, Entry, EntryStatus, Player, Registration, Store, Team } from "./store";
 
 /**
  * Apply flow on a Store. Every mutation appends its activity row in the same call
@@ -120,7 +120,7 @@ export type ApplyInput =
 
 export type ApplyError =
   | "not_open" | "already_applied" | "partner_is_self" | "partner_profile_required" | "partner_already_applied" | "no_player"
-  | "social_solo_only" | "full" | "rules_not_agreed";
+  | "social_solo_only" | "social_pairs_only" | "full" | "rules_not_agreed" | "closed";
 
 export const hasRules = (t: { playType: "social" | "competition"; rules: string | null }) =>
   t.playType === "competition" && !!t.rules?.trim();
@@ -134,28 +134,41 @@ export type ApplyResult =
   | { ok: true; registrationId: string; inviteToken: string | null; warnings: Warning[] }
   | { ok: false; error: ApplyError };
 
+/** Sign-up deadline passed (the organizer's closing time, if set). */
+export const signupClosed = (t: { closesAt?: Date | null }, now: Date) => !!t.closesAt && now > t.closesAt;
+
 export function apply(s: Store, playerId: string, input: ApplyInput): ApplyResult {
   const t = s.tournaments.get(input.tournamentId);
   const me = s.players.get(playerId);
   if (!me) return { ok: false, error: "no_player" };
   if (!t || t.status !== "open") return { ok: false, error: "not_open" };
+  if (signupClosed(t, s.now())) return { ok: false, error: "closed" };
   if (activeEntry(s, t.id, me.id)) return { ok: false, error: "already_applied" };
 
   if (t.playType === "social") {
-    // no rules, no levels, no approvals: one player, in at once (capacity counts teams = 2 players each)
-    if (input.mode !== "solo") return { ok: false, error: "social_solo_only" };
-    if (socialPlayers(s, t.id) >= t.capacity * 2) return { ok: false, error: "full" };
+    // no rules, no levels, no approvals: everyone is in at once (capacity counts teams = 2 players each)
+    const entry = t.socialEntry ?? "solo";
+    if (input.mode !== "solo" && entry === "solo") return { ok: false, error: "social_solo_only" };
+    if (input.mode === "solo" && entry === "pairs") return { ok: false, error: "social_pairs_only" };
+    const need = input.mode === "phone" ? 2 : 1;
+    if (socialPlayers(s, t.id) + need > t.capacity * 2) return { ok: false, error: "full" };
+    if (input.mode !== "solo") return applyPair(s, t, me, input, false);
     const reg = newRegistration(s, t.id, "single", me.id, input.channelKey ?? null);
     newEntry(s, reg, me.id, true);
     log(s, t.id, me.id, "application.created", { mode: "social", registrationId: reg.id });
     return { ok: true, registrationId: reg.id, inviteToken: null, warnings: [] };
   }
   if (hasRules(t) && !input.agreedRules) return { ok: false, error: "rules_not_agreed" };
-  const agreed = hasRules(t);
+  return applyPair(s, t, me, input, hasRules(t));
+}
 
+/** Solo, invite-a-partner or partner-by-number sign-up. Social pairs are approved at once. */
+function applyPair(s: Store, t: ApplyTournament, me: Player, input: ApplyInput, agreed: boolean): ApplyResult {
+  const social = t.playType === "social";
+  const approves = (p: Player, partner: Player | null) => social || autoApproves(t, p, partner);
   if (input.mode !== "phone") {
     const reg = newRegistration(s, t.id, input.mode === "solo" ? "single" : "team", me.id, input.channelKey ?? null, agreed);
-    newEntry(s, reg, me.id, autoApproves(t, me, null));
+    newEntry(s, reg, me.id, approves(me, null));
     let inviteToken: string | null = null;
     if (input.mode === "invite") {
       inviteToken = token();
@@ -178,8 +191,8 @@ export function apply(s: Store, playerId: string, input: ApplyInput): ApplyResul
   if (activeEntry(s, t.id, partner.id)) return { ok: false, error: "partner_already_applied" };
 
   const reg = newRegistration(s, t.id, "team", me.id, input.channelKey ?? null, agreed);
-  newEntry(s, reg, me.id, autoApproves(t, me, partner));
-  newEntry(s, reg, partner.id, autoApproves(t, partner, me));
+  newEntry(s, reg, me.id, approves(me, partner));
+  newEntry(s, reg, partner.id, approves(partner, me));
   log(s, t.id, me.id, "application.created", { mode: "phone", registrationId: reg.id, partnerId: partner.id });
   reconcile(s, reg);
   return { ok: true, registrationId: reg.id, inviteToken: null, warnings: applicationWarnings(me, partner, t) };
@@ -203,8 +216,9 @@ export function acceptInvite(s: Store, playerId: string, inviteToken: string, ag
   if (s.now() > inv.expiresAt) return { ok: false, error: "expired" };
   if (inv.createdBy === playerId) return { ok: false, error: "self" };
   const t = s.tournaments.get(inv.tournamentId)!;
-  if (t.status !== "open") return { ok: false, error: "not_open" };
+  if (t.status !== "open" || signupClosed(t, s.now())) return { ok: false, error: "not_open" };
   if (activeEntry(s, t.id, playerId)) return { ok: false, error: "already_applied" };
+  if (t.playType === "social" && socialPlayers(s, t.id) + 1 > t.capacity * 2) return { ok: false, error: "not_open" };
   if (hasRules(t) && !agreedRules) return { ok: false, error: "rules_not_agreed" };
   const reg = s.registrations.get(inv.registrationId)!;
   const captainEntry = activeEntry(s, t.id, inv.createdBy);
@@ -212,8 +226,9 @@ export function acceptInvite(s: Store, playerId: string, inviteToken: string, ag
 
   const me = s.players.get(playerId)!;
   const captain = s.players.get(inv.createdBy)!;
-  newEntry(s, reg, me.id, autoApproves(t, me, captain));
-  if (captainEntry.status === "approved" && !autoApproves(t, captain, me)) {
+  const social = t.playType === "social";
+  newEntry(s, reg, me.id, social || autoApproves(t, me, captain));
+  if (!social && captainEntry.status === "approved" && !autoApproves(t, captain, me)) {
     // the pair is over the cap: hold the captain for the organizer too
     captainEntry.status = "pending";
     captainEntry.decidedAt = null;
