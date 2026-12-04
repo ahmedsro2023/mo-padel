@@ -132,7 +132,7 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; letter-spacin
 
 /* Organizer console: flat white panels instead of glass, and no moving background behind it. */
 .console { position: relative; z-index: 2; }
-.console .glass { background: #fff; border-color: rgb(11 20 48 / 0.08); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+.console .glass { background: #fff; border-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
 .console main > .wrap:first-child { padding-top: 8px; }
 
 /* Public site: a night court. Deep navy page, white cards, lime and court-blue accents, wide display type. */
@@ -157,11 +157,17 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; letter-spacin
 
 /* light-theme utilities that land straight on the navy page: lift them, and keep the originals inside white cards */
 .site .text-blue { color: #8fb0ff; }
-.site .bg-ink\/5 { background: rgb(255 255 255 / .07); }
-.site .border-ink\/10, .site .border-ink\/5 { border-color: rgb(255 255 255 / .1); }
+.site :is(.bg-ink\/5, .bg-ink\/\[\.04\], .bg-ink\/\[\.05\], .bg-ink\/\[\.06\]) { background: rgb(255 255 255 / .07); }
+.site :is(.border-ink\/10, .border-ink\/5, .border-ink\/\[\.06\], .border-ink\/\[\.08\]) { border-color: rgb(255 255 255 / .1); }
 .site :is(.glass, .bg-white, .bg-white\/40, .bg-white\/50, .bg-white\/60, .bg-white\/70, .bg-white\/80, .bg-white\/90, .bg-white\/95) .text-blue { color: var(--blue); }
 .site :is(.glass, .bg-white, .bg-white\/40, .bg-white\/50, .bg-white\/60, .bg-white\/70, .bg-white\/80, .bg-white\/90, .bg-white\/95) .bg-ink\/5 { background: rgb(11 20 48 / .05); }
+.site :is(.glass, .bg-white) .bg-ink\/\[\.04\] { background: rgb(11 20 48 / .04); }
+.site :is(.glass, .bg-white) .bg-ink\/\[\.05\] { background: rgb(11 20 48 / .05); }
+.site :is(.glass, .bg-white) .bg-ink\/\[\.06\] { background: rgb(11 20 48 / .06); }
 .site :is(.glass, .bg-white, .bg-white\/40, .bg-white\/50, .bg-white\/60, .bg-white\/70, .bg-white\/80, .bg-white\/90, .bg-white\/95) :is(.border-ink\/10, .border-ink\/5) { border-color: rgb(11 20 48 / .1); }
+.site :is(.glass, .bg-white) :is(.border-ink\/\[\.06\], .border-ink\/\[\.08\]), .site .bg-white.border-ink\/\[\.08\] { border-color: rgb(11 20 48 / .08); }
+/* console on navy: white panels sit straight on the page, so drop their border */
+.site.console .bg-white.border-ink\/\[\.08\] { border-color: transparent; }
 .site .glass.bg-white\/70, .site .bg-white\/40, .site .bg-white\/50, .site .bg-white\/60, .site .bg-white\/70 { background: #fff; }
 /* active filter chips: lime on navy */
 .site .border-ink.bg-ink { background: var(--neon); border-color: var(--neon); color: var(--ink); }

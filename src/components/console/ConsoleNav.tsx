@@ -60,16 +60,16 @@ export function ConsoleNav({ name, club, pending }: { name: string; club: string
 
   const link = (it: Item) => (
     <Link key={it.href} href={it.href} target={it.external ? "_blank" : undefined} aria-current={active(it.href) ? "page" : undefined}
-      className="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold text-white/75 transition-colors hover:bg-white/10 hover:text-white aria-[current=page]:bg-white aria-[current=page]:text-ink">
+      className="group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold text-white/75 transition-colors hover:bg-white/10 hover:text-white aria-[current=page]:bg-neon aria-[current=page]:text-ink">
       <Icon name={it.icon} className="size-5 flex-none" />
       <span className="flex-1">{it.label}</span>
-      {!!it.badge && <span className="num min-w-6 rounded-full bg-neon px-1.5 text-center text-xs font-bold text-ink" dir="ltr">{it.badge}</span>}
+      {!!it.badge && <span className="num min-w-6 rounded-full bg-neon px-1.5 text-center text-xs font-bold text-ink group-aria-[current=page]:bg-ink group-aria-[current=page]:text-neon" dir="ltr">{it.badge}</span>}
       {it.external && <Icon name="external" className="size-4 opacity-60" />}
     </Link>
   );
 
   const panel = (
-    <div className="relative flex h-full flex-col overflow-y-auto bg-blue px-3 pt-4 pb-3 text-white">
+    <div className="relative flex h-full flex-col overflow-y-auto border-e border-white/10 bg-[#04102b] px-3 pt-4 pb-3 text-white">
       <CourtLines />
       <div className="relative flex items-center justify-between px-2">
         <Link href="/org" aria-label={t.con.nav.overview}><Logo size={32} onDark /></Link>
@@ -86,7 +86,7 @@ export function ConsoleNav({ name, club, pending }: { name: string; club: string
       </nav>
       <div className="relative mt-auto flex flex-col gap-1 pt-6">
         {link({ href: "/", label: t.con.nav.site, icon: "home", external: true })}
-        <div className="mt-2 flex items-center gap-3 rounded-xl bg-deep/40 px-3 py-2.5">
+        <div className="mt-2 flex items-center gap-3 rounded-xl bg-white/[.06] px-3 py-2.5">
           <span className="grid size-9 flex-none place-items-center rounded-full bg-neon font-display font-extrabold text-ink">{name.slice(0, 1)}</span>
           <span className="min-w-0 flex-1 leading-tight"><b className="block truncate text-sm">{name}</b><span className="block truncate text-xs text-white/60">{club}</span></span>
           <form action={logout}><button aria-label={t.auth.logout} className="grid size-9 place-items-center rounded-full hover:bg-white/10"><Icon name="logout" className="size-5" /></button></form>
@@ -98,12 +98,12 @@ export function ConsoleNav({ name, club, pending }: { name: string; club: string
   return (
     <>
       {/* phone and tablet: top bar + drawer */}
-      <div className="sticky top-0 z-40 flex items-center gap-3 border-b border-ink/10 bg-white/95 px-4 py-2.5 backdrop-blur lg:hidden">
-        <button type="button" onClick={() => setOpen(true)} aria-label={t.con.menu} aria-expanded={open} className="grid size-10 place-items-center rounded-full bg-ink/5"><Icon name="menu" className="size-5" /></button>
-        <Link href="/org" className="flex-1"><Logo size={28} /></Link>
-        <Link href="/org/requests" aria-label={t.con.nav.requests} className="relative grid size-10 place-items-center rounded-full bg-ink/5">
+      <div className="sticky top-0 z-40 flex items-center gap-3 border-b border-white/10 bg-[#04102b]/95 px-4 py-2.5 text-white backdrop-blur lg:hidden">
+        <button type="button" onClick={() => setOpen(true)} aria-label={t.con.menu} aria-expanded={open} className="grid size-10 place-items-center rounded-full bg-white/10"><Icon name="menu" className="size-5" /></button>
+        <Link href="/org" className="flex-1"><Logo size={28} onDark /></Link>
+        <Link href="/org/requests" aria-label={t.con.nav.requests} className="relative grid size-10 place-items-center rounded-full bg-white/10">
           <Icon name="inbox" className="size-5" />
-          {pending > 0 && <span className="num absolute -top-0.5 -end-0.5 rounded-full bg-neon px-1.5 text-[11px] font-bold" dir="ltr">{pending}</span>}
+          {pending > 0 && <span className="num absolute -top-0.5 -end-0.5 rounded-full bg-neon px-1.5 text-[11px] font-bold text-ink" dir="ltr">{pending}</span>}
         </Link>
       </div>
       {open && (

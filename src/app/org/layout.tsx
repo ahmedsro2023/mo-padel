@@ -10,13 +10,13 @@ import { getDb } from "@/lib/db/client";
 export default async function OrgLayout({ children }: { children: React.ReactNode }) {
   const org = await currentOrganizer();
   if (!org) {
-    return <div className="flex min-h-dvh flex-col"><SiteHeader /><div className="flex-1">{children}</div><SiteFooter /></div>;
+    return <div className="site flex min-h-dvh flex-col"><SiteHeader /><div className="flex-1">{children}</div><SiteFooter /></div>;
   }
   const db = await getDb();
   const admin = org.organizer.admin;
   const pending = await pendingTotal(db, admin ? null : org.player.id);
   return (
-    <div className="console min-h-dvh bg-[#f1f4fb] lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
+    <div className="console site min-h-dvh bg-[#061638] lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
       <Suspense>
         <ConsoleNav name={org.player.name} club={org.organizer.club} pending={pending} />
       </Suspense>
