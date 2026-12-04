@@ -14,6 +14,9 @@ import { VenuePicker } from "./VenuePicker";
 import { defaultRules, RULES_MAX } from "@/content/padel-rules";
 import type { Venue } from "@/lib/data/venues";
 import { intlLocale, UTC_OFFSET } from "@/lib/region";
+import { ShareMessageField } from "./ShareMessageField";
+import { fmtDay, fmtTime, SITE } from "@/lib/links/share";
+import { TEMPLATE_PLACEHOLDERS } from "@/lib/links/templates";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -47,6 +50,7 @@ export function CreateForm({ venues, covers }: { venues: Venue[]; covers: readon
   const [category, setCategory] = useState("");
   const [socialEntry, setSocialEntry] = useState<"solo" | "pairs" | "both">("solo");
   const [rules, setRules] = useState<string>(defaultRules(t.locale));
+  const [shareMessage, setShareMessage] = useState("");
   const [place, setPlace] = useState<Venue | null>(venues.length === 1 ? venues[0]! : null);
   const social = playType === "social";
   const [levelMin, setMin] = useState(3.0);
@@ -88,7 +92,7 @@ export function CreateForm({ venues, covers }: { venues: Venue[]; covers: readon
       const r = await createTournament({
         name: name.trim(), slug, startsAt, venueId: place.id, levelMin, levelMax, teamCap, capacity,
         matchFormat, approvalMode, prize: prize.trim(), coverIndex: cover, playType, rules,
-        league: kind === "league", description, isPrivate, category, socialEntry, draft,
+        league: kind === "league", description, isPrivate, category, socialEntry, draft, shareMessage,
         endsAt: endTime ? `${date}T${endTime}:00${UTC_OFFSET}` : "",
         closesAt: closeDate ? `${closeDate}T${closeTime || "18:00"}:00${UTC_OFFSET}` : "",
         courts: courtsText.split(/[,،\n]/).map(c => c.trim()).filter(Boolean),
@@ -251,6 +255,14 @@ export function CreateForm({ venues, covers }: { venues: Venue[]; covers: readon
           )}
         </Card>
       )}
+
+      <Card>
+        <ShareMessageField id="nShare" title={t.shareMsg.title} sub={t.shareMsg.hint} value={shareMessage} onChange={setShareMessage}
+          keys={social ? TEMPLATE_PLACEHOLDERS.announce.filter(k => k !== "level") : TEMPLATE_PLACEHOLDERS.announce} sample={{
+            name: name || "…", date: fmtDay(new Date(startsAt), t.locale), time: fmtTime(new Date(startsAt), t.locale), venue: place?.name || "…",
+            level: `${levelMin.toFixed(1)}–${levelMax.toFixed(1)}`, places: "…", link: `${SITE}/t/${slug || "…"}`,
+          }} />
+      </Card>
 
       <Card>
         <p className="text-sm font-semibold">{t.org.cover}</p>

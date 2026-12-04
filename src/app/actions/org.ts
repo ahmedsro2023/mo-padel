@@ -18,6 +18,7 @@ import { shortCode } from "@/lib/links/short-code";
 import { cleanTemplates, TEMPLATE_MAX } from "@/lib/links/templates";
 import { createTournamentSchema, suggestFormat } from "@/lib/validation";
 import { eventExtras } from "@/lib/data/event-extras";
+import { SHARE_MESSAGE_MAX } from "@/lib/links/share";
 
 /** Live slug suggestion + availability while the organizer types the name. */
 export async function suggestSlug(name: string, startsAt: string): Promise<{ slug: string; check: SlugCheck }> {
@@ -41,6 +42,8 @@ export interface CreateDraft {
   isPrivate?: boolean; courts?: string[]; category?: string; socialEntry?: "solo" | "pairs" | "both";
   /** save without publishing */
   draft?: boolean;
+  /** custom WhatsApp message, "" = organizer template or default */
+  shareMessage?: string;
 }
 
 
@@ -127,6 +130,8 @@ export async function createTournament(d: CreateDraft): Promise<CreateResult> {
   const { closesBad, ...extras } = eventExtras(d, v.startsAt);
   if (closesBad) return { ok: false, error: "invalid", field: "closesAt" };
   const rules = social ? null : d.rules.trim().slice(0, RULES_MAX) || null;
+  const shareMessage = (d.shareMessage ?? "").trim();
+  if (shareMessage.length > SHARE_MESSAGE_MAX) return { ok: false, error: "invalid", field: "shareMessage" };
   const cover = d.coverIndex === -1 && place.photoUrl ? place.photoUrl : COVER_CHOICES[d.coverIndex] ?? COVER_CHOICES[0]!;
   const id = crypto.randomUUID();
   const db = await getDb();
@@ -137,7 +142,7 @@ export async function createTournament(d: CreateDraft): Promise<CreateResult> {
         levelMin: v.levelMin, levelMax: v.levelMax, teamCap: v.teamCap, capacity: v.capacity, format: v.format,
         matchFormat: v.matchFormat, approvalMode: v.approvalMode, prize: v.prize ?? null,
         coverUrl: cover, status: d.draft ? "draft" : "open", organizerId: org.player.id,
-        playType: social ? "social" : "competition", rules, venueId: place.id, ...extras,
+        playType: social ? "social" : "competition", rules, venueId: place.id, shareMessage: shareMessage || null, ...extras,
       });
       await tx.insert(s.tournamentOrganizers).values({ tournamentId: id, playerId: org.player.id, role: "full" });
       await tx.insert(s.activityLog).values({
