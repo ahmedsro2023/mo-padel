@@ -15,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function NewTournamentPage() {
   const t = await getT();
   const org = await currentOrganizer();
-  if (!org) redirect("/org/login");
+  if (!org) redirect("/login?next=/org");
   return (
     <main>
       <Container className="mt-6 max-w-3xl">

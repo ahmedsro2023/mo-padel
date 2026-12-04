@@ -13,7 +13,7 @@ import type { TournamentRow } from "./types";
 type Side = "right" | "left" | "both";
 export type SeedPlayer = [id: string, name: string, rating: number, side: Side];
 
-/** The organizer of every example. Logs in at /org/login; the password hash comes from DEMO_ORG_PASSWORD_HASH. */
+/** The organizer of every example. Logs in at /login with the email; the password hash comes from DEMO_ORG_PASSWORD_HASH. */
 export const DEMO_ORGANIZER = {
   id: "00000000-0000-4000-8000-000000000001", email: "mo@gmail.com", name: "Mo", club: "Mo Padel",
 };

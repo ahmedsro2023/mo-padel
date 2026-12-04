@@ -29,6 +29,13 @@
       "when": 1796308300622,
       "tag": "0003_play_type_and_venues",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796398790630,
+      "tag": "0004_player_passwords_and_profiles",
+      "breakpoints": true
     }
   ]
 }

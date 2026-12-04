@@ -98,8 +98,11 @@ export async function insertExamples(db: DB): Promise<boolean> {
     await q.insert(s.players).values([...st.players.values()].map(R.fromPlayer)).onConflictDoNothing();
     await q.insert(s.organizers).values({
       playerId: DEMO_ORGANIZER.id, club: DEMO_ORGANIZER.club, email: DEMO_ORGANIZER.email,
-      passwordHash: process.env.DEMO_ORG_PASSWORD_HASH || null, approvedAt: new Date(),
+      passwordHash: process.env.DEMO_ORG_PASSWORD_HASH || null, approvedAt: new Date(), isAdmin: true,
     }).onConflictDoNothing();
+    // Mo logs in on the same page as players, with the email (or a phone added later) and the password
+    await q.update(s.players).set({ email: DEMO_ORGANIZER.email, passwordHash: process.env.DEMO_ORG_PASSWORD_HASH || null })
+      .where(sql`${s.players.id} = ${DEMO_ORGANIZER.id} and ${s.players.passwordHash} is null`);
     // the organizer's saved places stay when examples are removed, so they may already be there
     await q.insert(s.venues).values(SEED_VENUES.map(v => ({
       id: v.id, organizerId: DEMO_ORGANIZER.id, name: v.name, area: v.area, mapUrl: v.mapUrl,

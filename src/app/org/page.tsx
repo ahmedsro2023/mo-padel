@@ -5,6 +5,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { logout } from "@/app/actions/auth";
 import { ChangePasswordForm } from "@/components/auth/LoginPanel";
+import { AdminResetCard } from "@/components/org/AdminResetCard";
 import { ExamplesCard } from "@/components/org/ExamplesCard";
 import { getDb } from "@/lib/db/client";
 import { exampleCounts } from "@/lib/db/seed-demo";
@@ -14,6 +15,7 @@ import {CapacityBar, Container, Icon } from "@/components/ui";
 import { StatusPill } from "@/components/StatusPill";
 import { fill } from "@/i18n";
 import { getT } from "@/i18n/server";
+import { isAdmin } from "@/lib/auth/accounts";
 import { currentOrganizer } from "@/lib/auth/current";
 import { PHOTOS } from "@/lib/data/photos";
 import { listByOrganizer, pendingCount } from "@/lib/data/tournaments";
@@ -28,7 +30,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function OrgDashboard() {
   const t = await getT();
   const org = await currentOrganizer();
-  if (!org) redirect("/org/login");
+  if (!org) redirect("/login?next=/org");
+  const admin = await isAdmin(await getDb(), org.player.id);
   const mine = await listByOrganizer(org.player.id);
   const pend = await Promise.all(mine.map(x => pendingCount(x.id)));
   const active = mine.filter(x => x.status === "open" || x.status === "running").length;
@@ -104,6 +107,7 @@ export default async function OrgDashboard() {
         <div className="mt-10 grid gap-5 md:grid-cols-2">
           <ExamplesCard counts={await exampleCounts(await getDb())} />
           <ChangePasswordForm />
+          {admin && <AdminResetCard />}
         </div>
       </Container>
     </main>

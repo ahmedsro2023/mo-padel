@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { logout } from "@/app/actions/auth";
-import { r1 } from "@/components/format";
+import { GameList, ProfileHero } from "@/components/profile/ProfileView";
+import { profileCard, profileStats } from "@/lib/data/profile";
 import { TournamentCard } from "@/components/TournamentCard";
-import { Container, Ltr, SectionHead } from "@/components/ui";
-import { fill } from "@/i18n";
+import { Container, SectionHead } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { and, desc, eq, ne } from "drizzle-orm";
 import { myStatus } from "@/lib/apply/service";
@@ -14,8 +14,6 @@ import * as schema from "@/lib/db/schema";
 import { readTournament } from "@/lib/db/uow";
 import { currentPlayer } from "@/lib/auth/current";
 import { findById } from "@/lib/data/tournaments";
-import { levelGroup } from "@/lib/levels";
-import { displayPhone } from "@/lib/region";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
@@ -33,33 +31,23 @@ export default async function MePage() {
   const mine = (await Promise.all(ids.map(findById))).filter(x => x !== null);
   const statuses = new Map(await Promise.all(ids.map(async id =>
     [id, await readTournament(id, { players: [me.id] }, st => myStatus(st, me.id, id))] as const)));
-  const g = levelGroup(me.rating);
+
+  const [card, stats] = await Promise.all([profileCard(me.id), profileStats(me.id)]);
 
   return (
     <main>
-      <Container className="mt-6 grid gap-6 md:grid-cols-[320px_1fr] md:items-start">
-        <section className="glass rounded-[30px] p-6 md:sticky md:top-24">
-          <div className="flex items-center gap-3">
-            <span className="grid size-14 place-items-center rounded-full bg-[#e3e9ff] text-lg font-bold text-deep">
-              {me.name.split(" ").map(w => w[0]).slice(0, 2).join("")}
-            </span>
-            <div className="min-w-0">
-              <h1 className="truncate text-xl font-extrabold">{me.name}</h1>
-              <p className="text-sm text-muted"><Ltr>{displayPhone(me.phone)}</Ltr></p>
-            </div>
-          </div>
-          <div className="mt-5 text-center">
-            <div className="num bg-gradient-to-br from-blue via-[#5a7bff] to-[#8fbf00] bg-clip-text font-display text-6xl font-extrabold text-transparent" dir="ltr">{r1(me.rating)}</div>
-            <b className="mt-1 block font-display">{t.levels[g]!.name}</b>
-            <span className="text-[13px] text-muted">{fill(t.me.plays, { side: t.sides[me.side] })}</span>
-          </div>
-          <form action={logout} className="mt-6">
-            <button className="btn btn-ghost btn-sm w-full">{t.auth.logout}</button>
-          </form>
-        </section>
+      <Container className="mt-6 flex flex-col gap-6">
+        {card && (
+          <ProfileHero t={t} p={card} stats={stats} actions={<>
+            <Link href="/me/edit" className="btn btn-neon btn-sm">{t.profile.edit}</Link>
+            <Link href={`/p/${me.id}`} className="btn btn-sm bg-white/15 text-white">{t.profile.publicLink}</Link>
+            <form action={logout}><button className="btn btn-sm bg-white/10 text-white/80">{t.auth.logout}</button></form>
+          </>} />
+        )}
+        <GameList t={t} games={stats.games} />
 
         <section>
-          <SectionHead title={t.site.navMine} />
+          <SectionHead title={t.profile.myTournaments} />
           {mine.length ? (
             <div className="grid gap-5 sm:grid-cols-2">
               {mine.map(x => {

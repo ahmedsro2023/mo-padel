@@ -26,8 +26,8 @@ export const en: Dict = {
     copyFallback: "Select the link and copy it",
   },
   signup: {
-    title: "Create your player account", sub: "Takes a minute. You'll use your number and a code to log in, no password.",
-    details: "About you", phoneTitle: "Your mobile number", phoneSub: "We'll send a code to this number.",
+    title: "Create your player account", sub: "One page, about a minute. You'll log in with your number and password.",
+    details: "About you", phoneTitle: "Your mobile number", phoneSub: "You'll log in with it and your password.",
     create: "Send the code", haveAccount: "Already have an account?", logIn: "Log in",
     newHere: "New to Mo Padel?", signUp: "Create an account", short: "Sign up", welcomeBack: "You already had an account, so you're logged in.",
   },
@@ -40,7 +40,7 @@ export const en: Dict = {
   },
   example: {
     tag: "Example",
-    tournament: "This is an example tournament to show how Mo Padel works. You can't sign up for it.",
+    tournament: "This is an example tournament to show how Mo Padel works, so sign-up is closed. Real tournaments are added by organizers and appear on the home page; open one, tap Apply, and log in or create your account.",
     match: "This is an example match to show how open matches work. You can't join it.",
   },
   examplesAdmin: {
@@ -187,6 +187,37 @@ export const en: Dict = {
     openMap: "Open in Maps", courtPhoto: "Court photo", resizing: "Preparing photo…",
     err: { login: "Log in first", name: "Enter the place name", taken: "You already have a place with this name", map: "That doesn't look like a link (it should start with https://)", photo: "Couldn't use this photo. Try another (JPG, PNG or HEIC)", pick: "Choose a place or add a new one" },
   },
+  acct: {
+    password: "Password", passwordNew: "Choose a password (8+ characters)", show: "Show", hide: "Hide",
+    email: "Email (optional)", emailPh: "you@example.com", identifier: "Mobile number or email", identifierPh: "05x xxx xxxx",
+    loginTitle: "Log in", loginSub: "With your mobile number (or email) and your password.", loginBtn: "Log in", createBtn: "Create my account",
+    signupSub: "One page, about a minute. You'll log in with your number and password.",
+    forgot: "Forgot your password? Ask the organizer to reset it for you.",
+    err: {
+      wrong: "Wrong number/email or password", no_password: "This account has no password yet. Ask the organizer to reset it, then log in with the new one.",
+      name: "Enter your name (2 letters or more)", phone_invalid: "Enter a UAE mobile number: 05x xxx xxxx", email_invalid: "Check the email",
+      password_short: "Use at least 8 characters", phone_taken: "This number already has an account. Log in instead",
+      email_taken: "This email is used by another account", login: "Log in first", photo: "Couldn't use this photo. Try another",
+    },
+  },
+  profile: {
+    edit: "Edit profile", publicLink: "Public profile", memberSince: "Member since {date}", myTournaments: "My tournaments",
+    stats: { tournaments: "Tournaments", matches: "Matches played", wins: "Wins", hours: "Hours on court" },
+    hoursNote: "Counted from open matches (about 90 minutes each) and tournament matches with a result.",
+    history: "Recent games", noHistory: "No games yet. Join a tournament or an open match.", openMatch: "Open match",
+    tournamentMatch: "Tournament match", won: "Won", lost: "Lost", upcoming: "Upcoming",
+    editTitle: "Edit profile", details: "Your details", saved: "Saved", save: "Save changes", photo: "Profile photo",
+    choosePhoto: "Choose photo", passwordTitle: "Change password", current: "Current password", next: "New password (8+ characters)",
+    changePw: "Change password", pwChanged: "Password changed", pwWrong: "The current password is wrong", pwSame: "Choose a different password",
+    private: "Your number and email are never shown on your public profile.", back: "Back to my profile", plays: "Plays {side}",
+    notFound: "This player doesn't exist",
+  },
+  admin: {
+    resetTitle: "Reset a player's password", resetSub: "For players who forgot their password or joined before passwords. They get a temporary one.",
+    phone: "Player's mobile number", reset: "Make a new password", done: "New password for {name}: {temp}",
+    doneSub: "Send it to them. They can change it from their profile after logging in.", not_found: "No player with this number",
+    phone_invalid: "Enter a UAE mobile number", forbidden: "Only the admin can do this",
+  },
   org: {
     loginTitle: "Organizer login", loginSub: "Log in with your number. First time, we'll ask for your club's name.",
     clubTitle: "Club or academy name", clubSub: "Players will see this on your tournaments.", clubPh: "e.g. Sheikh Zayed Club",
@@ -234,6 +265,6 @@ export const en: Dict = {
   },
   me: {
     empty: "You haven't applied to any tournament yet", emptyHint: "Open a tournament and sign up", browse: "See tournaments",
-    loginTitle: "Log in with your mobile number", loginSub: "No password. You'll get a code on WhatsApp.", plays: "Plays {side}",
+    loginTitle: "Welcome back", loginSub: "Log in with your mobile number (or email) and password.", plays: "Plays {side}",
   },
 };

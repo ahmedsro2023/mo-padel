@@ -3,8 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { decide } from "@/lib/apply/service";
-import { currentOrganizer, startSession } from "@/lib/auth/current";
-import { hashPassword, MIN_PASSWORD, verifyPassword } from "@/lib/auth/password";
+import { currentOrganizer } from "@/lib/auth/current";
 import { COVER_CHOICES } from "@/lib/data/photos";
 import { channelsOf, findById, takenSlugs } from "@/lib/data/tournaments";
 import { venueById, type Venue } from "@/lib/data/venues";
@@ -16,39 +15,6 @@ import { writeTournament } from "@/lib/db/uow";
 import { checkSlug, slugify, type SlugCheck } from "@/lib/links/slug";
 import { shortCode } from "@/lib/links/short-code";
 import { createTournamentSchema, suggestFormat } from "@/lib/validation";
-
-/**
- * Organizers log in with email + password. Accounts are created by the admin, not by sign-up.
- * A failed attempt waits a moment so passwords can't be tried quickly.
- */
-export async function orgLogin(email: string, password: string): Promise<{ ok: true } | { ok: false; error: "wrong" }> {
-  const e = email.trim().toLowerCase();
-  const db = await getDb();
-  const [row] = e ? await db.select().from(s.organizers).where(sql`lower(${s.organizers.email}) = ${e}`) : [];
-  const ok = !!row && (await verifyPassword(password, row.passwordHash));
-  if (!ok) {
-    await new Promise(r => setTimeout(r, 800));
-    return { ok: false, error: "wrong" };
-  }
-  await startSession(row!.playerId);
-  revalidatePath("/", "layout");
-  return { ok: true };
-}
-
-export async function changePassword(current: string, next: string): Promise<{ ok: true } | { ok: false; error: "login" | "wrong" | "short" | "same" }> {
-  const org = await currentOrganizer();
-  if (!org) return { ok: false, error: "login" };
-  if (next.length < MIN_PASSWORD) return { ok: false, error: "short" };
-  if (next === current) return { ok: false, error: "same" };
-  const db = await getDb();
-  const [row] = await db.select().from(s.organizers).where(eq(s.organizers.playerId, org.player.id));
-  if (!row || !(await verifyPassword(current, row.passwordHash))) {
-    await new Promise(r => setTimeout(r, 800));
-    return { ok: false, error: "wrong" };
-  }
-  await db.update(s.organizers).set({ passwordHash: await hashPassword(next) }).where(eq(s.organizers.playerId, org.player.id));
-  return { ok: true };
-}
 
 /** Live slug suggestion + availability while the organizer types the name. */
 export async function suggestSlug(name: string, startsAt: string): Promise<{ slug: string; check: SlugCheck }> {

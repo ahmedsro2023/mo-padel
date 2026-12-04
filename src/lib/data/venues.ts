@@ -30,3 +30,9 @@ export async function venuePhoto(id: string) {
   const [r] = await db.select({ mime: s.venuePhotos.mime, data: s.venuePhotos.data }).from(s.venuePhotos).where(eq(s.venuePhotos.id, id));
   return r ?? null;
 }
+
+export async function playerPhoto(id: string) {
+  const db = await getDb();
+  const [r] = await db.select({ mime: s.playerPhotos.mime, data: s.playerPhotos.data }).from(s.playerPhotos).where(eq(s.playerPhotos.id, id));
+  return r ?? null;
+}

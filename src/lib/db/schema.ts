@@ -30,8 +30,22 @@ export const players = pgTable("players", {
   rating: numeric("rating", { precision: 2, scale: 1, mode: "number" }).notNull(),
   side: sideEnum("side").notNull().default("both"),
   photoUrl: text("photo_url"),
+  /** optional; stored lower-case. Players can log in with it instead of the phone. */
+  email: text("email"),
+  /** scrypt:N:r:p:salt:hash — never the password itself. Null = no password yet (partner-added or older account). */
+  passwordHash: text("password_hash"),
+  photoId: uuid("photo_id"),
   /** null = shadow account created by a partner, not yet logged in */
   claimedAt: timestamp("claimed_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, t => [uniqueIndex("players_email_idx").on(t.email)]);
+
+/** Profile photos, resized in the browser, served from /api/player-photo/:id. */
+export const playerPhotos = pgTable("player_photos", {
+  id: id(),
+  playerId: uuid("player_id").notNull().references(() => players.id),
+  mime: text("mime").notNull(),
+  data: bytea("data").notNull(),
   createdAt: createdAt(),
 });
 
@@ -43,6 +57,8 @@ export const organizers = pgTable("organizers", {
   /** scrypt$N$r$p$salt$hash — never the password itself */
   passwordHash: text("password_hash"),
   approvedAt: timestamp("approved_at", { withTimezone: true }),
+  /** can reset any player's password */
+  isAdmin: boolean("is_admin").notNull().default(false),
   createdAt: createdAt(),
 });
 

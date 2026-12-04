@@ -26,8 +26,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ManagePage({ params, searchParams }: Props) {
   const t = await getT();
   const org = await currentOrganizer();
-  if (!org) redirect("/org/login");
-  const x = await findById((await params).id);
+  const { id } = await params;
+  if (!org) redirect(`/login?next=/org/t/${id}`);
+  const x = await findById(id);
   if (!x) notFound();
   if (x.organizerId !== org.player.id) return <Container className="mt-10"><p className="glass rounded-[26px] p-8 text-center">{t.org.notYours}</p></Container>;
   const created = (await searchParams).created === "1";
