@@ -38,7 +38,7 @@ export default async function OrgSettingsPage({ searchParams }: { searchParams: 
       <nav aria-label={t.con.set.title} className="no-scrollbar flex w-fit max-w-full overflow-x-auto rounded-xl bg-ink/[.06] p-1">
         {tabs.map(([k, label]) => (
           <Link key={k} href={`/org/settings?tab=${k}`} aria-current={k === tab ? "page" : undefined}
-            className="flex-none rounded-lg px-3 py-1.5 text-[13px] font-semibold aria-[current=page]:bg-white aria-[current=page]:shadow-sm">{label}</Link>
+            className="flex-none rounded-lg px-3 py-1.5 text-[13px] font-semibold aria-[current=page]:bg-neon aria-[current=page]:text-ink">{label}</Link>
         ))}
       </nav>
       <div className="grid gap-5 md:grid-cols-2 md:items-start">

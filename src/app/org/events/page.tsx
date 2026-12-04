@@ -44,7 +44,7 @@ export default async function EventsPage({ searchParams }: Props) {
     for (const [k, v] of [...p]) if (v === "all" || v === "") p.delete(k);
     return `/org/events${p.size ? `?${p}` : ""}`;
   };
-  const chip = "flex-none rounded-lg px-3 py-1.5 text-[13px] font-semibold aria-[current=page]:bg-white aria-[current=page]:shadow-sm";
+  const chip = "flex-none rounded-lg px-3 py-1.5 text-[13px] font-semibold aria-[current=page]:bg-neon aria-[current=page]:text-ink";
 
   return (
     <main className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 px-4 py-6 md:px-8">
@@ -53,7 +53,7 @@ export default async function EventsPage({ searchParams }: Props) {
           {admin && (
             <div className="flex rounded-xl bg-ink/[.06] p-1">
               {([[false, t.con.mine], [true, t.con.allOrganizers]] as const).map(([v, label]) => (
-                <Link key={label} href={qs({ all: v ? "1" : "" })} aria-current={v === all} className="rounded-lg px-3 py-1.5 text-[13px] font-semibold aria-[current=true]:bg-white aria-[current=true]:shadow-sm">{label}</Link>
+                <Link key={label} href={qs({ all: v ? "1" : "" })} aria-current={v === all} className="rounded-lg px-3 py-1.5 text-[13px] font-semibold aria-[current=true]:bg-neon aria-[current=true]:text-ink">{label}</Link>
               ))}
             </div>
           )}

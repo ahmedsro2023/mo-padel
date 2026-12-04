@@ -10,19 +10,6 @@ import { useT } from "@/i18n/client";
 
 interface Item { href: string; label: string; icon: IconName; badge?: number; external?: boolean }
 
-/** Top court lines, drawn faintly behind the menu: the console's one decorative touch. */
-function CourtLines() {
-  return (
-    <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" viewBox="0 0 264 800" preserveAspectRatio="none" fill="none" stroke="white" strokeOpacity=".09" strokeWidth="1.5">
-      <rect x="18" y="18" width="228" height="764" />
-      <line x1="18" y1="400" x2="246" y2="400" strokeOpacity=".16" strokeWidth="3" />
-      <line x1="18" y1="190" x2="246" y2="190" />
-      <line x1="18" y1="610" x2="246" y2="610" />
-      <line x1="132" y1="190" x2="132" y2="610" />
-    </svg>
-  );
-}
-
 export function ConsoleNav({ name, club, pending }: { name: string; club: string; pending: number }) {
   const t = useT();
   const path = usePathname();
@@ -70,7 +57,6 @@ export function ConsoleNav({ name, club, pending }: { name: string; club: string
 
   const panel = (
     <div className="relative flex h-full flex-col overflow-y-auto border-e border-white/10 bg-[#04102b] px-3 pt-4 pb-3 text-white">
-      <CourtLines />
       <div className="relative flex items-center justify-between px-2">
         <Link href="/org" aria-label={t.con.nav.overview}><Logo size={32} onDark /></Link>
         <button type="button" onClick={() => setOpen(false)} aria-label={t.con.close} className="grid size-9 place-items-center rounded-full bg-white/10 lg:hidden"><Icon name="x" className="size-5" /></button>

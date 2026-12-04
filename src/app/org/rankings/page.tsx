@@ -4,7 +4,9 @@ import { Empty, PageHead, Panel } from "@/components/console/Kit";
 import { Ltr } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { fill } from "@/i18n";
-import { consoleContext } from "@/lib/console/context";
+import { redirect } from "next/navigation";
+import { currentOrganizer } from "@/lib/auth/current";
+import { getDb } from "@/lib/db/client";
 import { rankings } from "@/lib/data/rankings";
 import { PERIODS, periodRange, type Period } from "@/lib/engine/rankings";
 
@@ -16,7 +18,8 @@ export async function generateMetadata(): Promise<Metadata> {
 /** The player ranking inside the console, with the same period tabs as the public page. */
 export default async function OrgRankingsPage({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const t = await getT();
-  const { db } = await consoleContext("/org/rankings");
+  if (!(await currentOrganizer())) redirect("/login?next=/org/rankings");
+  const db = await getDb();
   const asked = (await searchParams).p as Period | undefined;
   const period: Period = asked && PERIODS.includes(asked) ? asked : "month";
   const range = periodRange(period, new Date());
@@ -29,7 +32,7 @@ export default async function OrgRankingsPage({ searchParams }: { searchParams: 
       <nav aria-label={t.con.nav.rankings} className="no-scrollbar flex w-fit max-w-full overflow-x-auto rounded-xl bg-ink/[.06] p-1">
         {PERIODS.map(p => (
           <Link key={p} href={p === "month" ? "/org/rankings" : `/org/rankings?p=${p}`} aria-current={p === period ? "page" : undefined}
-            className="flex-none rounded-lg px-3 py-1.5 text-[13px] font-semibold aria-[current=page]:bg-white aria-[current=page]:shadow-sm">{t.rank.periods[p]}</Link>
+            className="flex-none rounded-lg px-3 py-1.5 text-[13px] font-semibold aria-[current=page]:bg-neon aria-[current=page]:text-ink">{t.rank.periods[p]}</Link>
         ))}
       </nav>
       <Panel pad={false}>

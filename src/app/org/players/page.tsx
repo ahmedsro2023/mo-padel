@@ -52,7 +52,7 @@ export default async function PlayersPage({ searchParams }: Props) {
     <nav aria-label={t.con.nav.players} className="flex w-fit rounded-xl bg-ink/[.06] p-1">
       {([["", t.con.tabAll], ["accounts", t.con.nav.accounts]] as const).map(([k, label]) => (
         <Link key={k} href={k ? `/org/players?tab=${k}` : "/org/players"} aria-current={(k === "accounts") === accounts ? "page" : undefined}
-          className="rounded-lg px-3 py-1.5 text-[13px] font-semibold aria-[current=page]:bg-white aria-[current=page]:shadow-sm">{label}</Link>
+          className="rounded-lg px-3 py-1.5 text-[13px] font-semibold aria-[current=page]:bg-neon aria-[current=page]:text-ink">{label}</Link>
       ))}
     </nav>
   );

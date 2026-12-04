@@ -107,7 +107,7 @@ export function Empty({ text, action }: { text: string; action?: ReactNode }) {
 /** "Real data / With examples" switch for pages that count things. */
 export function ScopeSwitch({ examples, path, real, withEx }: { examples: boolean; path: string; real: string; withEx: string }) {
   const sep = path.includes("?") ? "&" : "?";
-  const cls = "rounded-lg px-3 py-1.5 text-[13px] font-semibold aria-[current=true]:bg-white aria-[current=true]:shadow-sm";
+  const cls = "rounded-lg px-3 py-1.5 text-[13px] font-semibold aria-[current=true]:bg-neon aria-[current=true]:text-ink";
   return (
     <div className="flex rounded-xl bg-ink/[.06] p-1">
       <Link href={`${path}${sep}ex=0`} aria-current={!examples} className={cls}>{real}</Link>
