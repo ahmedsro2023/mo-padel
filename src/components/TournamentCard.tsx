@@ -1,7 +1,6 @@
 import Image from "next/image";
 import { filled, spotsText } from "@/components/spots";
 import Link from "next/link";
-import { fill } from "@/i18n";
 import { getT } from "@/i18n/server";
 import { PHOTOS } from "@/lib/data/photos";
 import { placesLeft, type TournamentView } from "@/lib/data/types";
@@ -27,7 +26,7 @@ export async function TournamentCard({ tournament: x }: { tournament: Tournament
   const t = await getT();
   const left = placesLeft(x);
   return (
-    <Link href={`/t/${x.slug}`} className="glass group flex flex-col overflow-hidden rounded-[26px] transition-transform hover:-translate-y-0.5">
+    <Link href={`/t/${x.slug}`} className="glass group relative flex flex-col overflow-hidden rounded-[24px] transition-transform hover:-translate-y-0.5">
       <div className="relative aspect-[16/9] overflow-hidden">
         <Image src={x.coverUrl ?? PHOTOS.rackets} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
           className="object-cover transition-transform duration-500 group-hover:scale-105" />
@@ -41,14 +40,16 @@ export async function TournamentCard({ tournament: x }: { tournament: Tournament
         </p>
       </div>
       <div className="flex flex-1 flex-col gap-2 p-4">
-        <h3 className="text-lg leading-snug font-bold">{x.name}</h3>
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="text-[17px] leading-snug font-bold">{x.name}</h3>
+          <span className="arrow transition-transform group-hover:scale-110"><Icon name="chevron" className="size-5" /></span>
+        </div>
         <div className="flex flex-wrap gap-1.5 text-xs font-bold">
           {x.playType === "social"
             ? <span className="rounded-full bg-ok-bg px-2.5 py-1 text-[#0b5a30]">{t.play.anyLevel}</span>
             : <span className="rounded-full bg-[#e6ecff] px-2.5 py-1 text-blue"><Ltr>{levelRange(x)}</Ltr> · {t.levels[levelGroup(x.levelMin)]!.name}</span>}
           {x.teamCap && <span className="rounded-full bg-ink/5 px-2.5 py-1 text-muted">{t.t.teamCap} <Ltr>{r1(x.teamCap)}</Ltr></span>}
         </div>
-        {x.prize && <p className="text-sm text-muted"><Icon name="trophy" className="inline size-4 align-[-3px] text-blue" /> {x.prize}</p>}
         <div className="mt-auto pt-2">
           <CapacityBar value={filled(x).n} max={filled(x).c} />
           <p className="mt-1.5 flex justify-between text-[13px] text-muted">
@@ -78,7 +79,6 @@ export async function PosterCard({ tournament: x }: { tournament: TournamentView
         <DateTile d={x.startsAt} />
       </div>
       <div className="relative p-5">
-        {x.prize && <p className="mb-2 inline-block rounded-full bg-neon px-3 py-1 text-xs font-extrabold text-ink">{x.prize}</p>}
         <h3 className="font-display text-2xl leading-tight font-extrabold">{x.name}</h3>
         <p className="mt-1 text-sm text-white/80">{fmtDay(x.startsAt, t.locale)} · <Ltr>{fmtTime(x.startsAt, t.locale)}</Ltr></p>
         <p className="text-sm text-white/80">{x.venue} · {x.playType === "social" ? t.play.anyLevel : <Ltr>{levelRange(x)}</Ltr>}</p>

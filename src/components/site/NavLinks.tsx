@@ -14,7 +14,7 @@ export function NavLinks({ links }: { links: { href: string; label: string }[] }
     <nav aria-label="main" className="hidden items-center gap-1 md:flex">
       {links.map(l => (
         <Link key={l.href} href={l.href} aria-current={isActive(path, l.href) ? "page" : undefined}
-          className="rounded-full px-3.5 py-2 text-sm font-semibold text-muted hover:text-ink aria-[current=page]:bg-ink aria-[current=page]:text-white">
+          className="rounded-full px-4 py-2 text-[15px] font-semibold text-white/75 transition-colors hover:text-white aria-[current=page]:text-neon">
           {l.label}
         </Link>
       ))}
@@ -27,11 +27,10 @@ export function MobileTabBar({ loggedIn, organizer }: { loggedIn: boolean; organ
   const t = useT();
   const path = usePathname();
   const tabs: { href: string; label: string; icon: IconName }[] = [
-    { href: "/", label: t.site.navHome, icon: "home" },
     { href: "/tournaments", label: t.site.navTournaments, icon: "trophy" },
     { href: "/matches", label: t.matches.nav, icon: "ball" },
-    { href: loggedIn ? "/me" : "/login", label: t.site.navMine, icon: "user" },
-    ...(organizer ? [{ href: "/org", label: t.site.navDashboard, icon: "grid" as IconName }] : []),
+    { href: "/rankings", label: t.rank.nav, icon: "chart" },
+    organizer ? { href: "/org", label: t.site.navDashboard, icon: "grid" } : { href: loggedIn ? "/me" : "/login", label: t.site.navMine, icon: "user" },
   ];
   // the tournament page and the sign-up sheet use the bottom zone for their own action bar
   if (path.startsWith("/t/") || path === "/org/new") return null;

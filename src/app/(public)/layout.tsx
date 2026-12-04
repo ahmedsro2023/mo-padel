@@ -8,7 +8,7 @@ export default async function PublicLayout({ children }: { children: React.React
   const me = await currentPlayer();
   const org = me ? await currentOrganizer() : null;
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="site flex min-h-dvh flex-col">
       <SiteHeader />
       <div className="flex-1">{children}</div>
       <SiteFooter />

@@ -2,145 +2,239 @@ import Image from "next/image";
 import Link from "next/link";
 import { Intro } from "@/components/site/Intro";
 import { PosterCard, TournamentCard } from "@/components/TournamentCard";
-import { Container, Icon, SectionHead, type IconName } from "@/components/ui";
+import { Container, Icon } from "@/components/ui";
 import { getT } from "@/i18n/server";
 import { PHOTOS } from "@/lib/data/photos";
 import { listFeatured, listTournaments, siteStats } from "@/lib/data/tournaments";
 import { LEVEL_GROUPS } from "@/lib/levels";
 
+function Head({ tag, title, sub, center }: { tag: string; title: string; sub?: string; center?: boolean }) {
+  return (
+    <div className={center ? "mx-auto max-w-2xl text-center" : "max-w-2xl"}>
+      <span className="tag">{tag}</span>
+      <h2 className="mt-4 text-[28px] leading-tight font-bold md:text-[40px]">{title}</h2>
+      {sub && <p className="mt-3 text-white/70 md:text-lg">{sub}</p>}
+    </div>
+  );
+}
+
 export default async function HomePage() {
   const t = await getT();
+  const L = t.land;
   const [featured, open, stats] = await Promise.all([listFeatured(), listTournaments({ status: "open" }), siteStats()]);
   const upcoming = open.slice(0, 6);
 
   return (
-    <main>
+    <main className="overflow-x-clip">
       <Intro tagline={t.site.heroKicker} />
-      {/* Hero: the court itself, with the two ways in */}
-      <section className="relative -mt-[72px] overflow-hidden pt-[72px]">
-        <Image src={PHOTOS.community} alt="" fill priority sizes="100vw" className="object-cover" />
-        <div className="absolute inset-0 bg-[linear-gradient(200deg,rgb(10_26_92/0.35)_0%,rgb(22_56_232/0.78)_55%,rgb(10_26_92/0.96)_100%)]" />
-        <Container className="relative py-14 text-white md:py-24">
-          <p className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold backdrop-blur-md">
-            <span className="size-2 rounded-full bg-neon" /> {t.site.heroKicker}
-          </p>
-          <h1 className="mt-4 max-w-3xl text-[40px] leading-[1.15] font-extrabold md:text-6xl">
-            {t.site.heroTitle}
-            <span className="block bg-gradient-to-l from-neon to-[#9fd0ff] bg-clip-text text-transparent">{t.site.heroTitle2}</span>
-          </h1>
-          <p className="mt-4 max-w-xl text-base text-white/85 md:text-lg">{t.site.heroSub}</p>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <Link href="/signup" className="btn btn-neon">{t.site.heroPlayer}</Link>
-            <Link href="/matches" className="btn border border-white/30 bg-white/10 text-white backdrop-blur-md">
-              {t.site.heroMatches} <Icon name="back" className="size-4 ltr:rotate-180" />
+
+      {/* Hero */}
+      <section className="relative">
+        <Container className="grid items-center gap-12 pt-8 pb-16 md:pt-14 lg:grid-cols-[1.05fr_1fr] lg:pb-24">
+          <div>
+            <span className="tag">{L.kicker}</span>
+            <h1 className="mt-5 text-[38px] leading-[1.08] font-bold sm:text-5xl lg:text-[64px]">{L.title}</h1>
+            <p className="mt-5 max-w-xl text-base text-white/75 md:text-lg">{L.sub}</p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link href="/tournaments" className="btn btn-neon">{L.cta}</Link>
+              <Link href="/matches" className="btn border border-white/25 text-white hover:bg-white/10">{L.cta2}</Link>
+            </div>
+            {stats.players > 0 && (
+              <div className="mt-10 flex items-center gap-4">
+                <div className="flex -space-x-3 rtl:space-x-reverse">
+                  {[PHOTOS.mixedPair, PHOTOS.celebration, PHOTOS.socialGroup].map(src => (
+                    <span key={src} className="relative size-11 overflow-hidden rounded-full border-2 border-[#061638]">
+                      <Image src={src} alt="" fill sizes="44px" className="object-cover" />
+                    </span>
+                  ))}
+                </div>
+                <p className="text-sm text-white/70"><b className="num block font-display text-xl text-white" dir="ltr">{stats.players}+</b>{L.playing}</p>
+              </div>
+            )}
+          </div>
+
+          <div className="relative mx-auto w-full max-w-[520px]">
+            {/* lime slab behind the photo */}
+            <div aria-hidden className="absolute -inset-x-3 top-10 bottom-0 -skew-y-6 rounded-[36px] bg-neon" />
+            <div className="relative aspect-[4/5] overflow-hidden rounded-[32px]">
+              <Image src={PHOTOS.socialGroup} alt="" fill priority sizes="(min-width: 1024px) 520px, 100vw" className="object-cover" />
+            </div>
+            <Link href="/matches" className="absolute -bottom-6 start-4 flex max-w-[300px] items-center gap-3 rounded-2xl bg-white p-3 pe-4 text-ink shadow-[0_24px_40px_-20px_rgb(0_0_0/.7)] sm:start-[-24px]">
+              <span className="relative size-14 flex-none overflow-hidden rounded-xl">
+                <Image src={PHOTOS.mixedPair} alt="" fill sizes="56px" className="object-cover" />
+              </span>
+              <span className="min-w-0 leading-tight">
+                <b className="block text-[15px]">{L.openCard}</b>
+                <span className="text-[13px] text-[#56607e]">{L.openCardSub}</span>
+              </span>
             </Link>
           </div>
-          {/* real counts only, and only once there is something to count */}
-          {stats.tournaments > 0 && <dl className="mt-10 flex flex-wrap gap-3">
-            {([[stats.players, t.site.statPlayers], [stats.tournaments, t.site.statTournaments], [stats.clubs, t.site.statClubs]] as [number, string][])
-              .filter(([n]) => n > 0).map(([n, l]) => (
-              <div key={String(l)} className="rounded-2xl border border-white/20 bg-white/10 px-4 py-2.5 backdrop-blur-md">
-                <dt className="sr-only">{l}</dt>
-                <dd><b className="num font-display text-2xl" dir="ltr">{n}</b> <span className="text-sm text-white/80">{l}</span></dd>
-              </div>
-            ))}
-          </dl>}
         </Container>
       </section>
 
-      {/* Quick level finder */}
-      <Container className="relative -mt-7">
-        <div className="glass no-scrollbar flex items-center gap-2 overflow-x-auto rounded-full p-2">
-          <span className="flex-none px-3 text-sm font-bold">{t.site.findLevel}</span>
+      {/* Level strip */}
+      <section className="bg-blue">
+        <Container className="no-scrollbar flex items-center gap-2 overflow-x-auto py-4">
+          <span className="flex-none pe-2 font-display text-sm font-bold text-white">{L.levelTitle}</span>
           {LEVEL_GROUPS.map((g, i) => (
             <Link key={i} href={`/tournaments?level=${(g.min + 0.5).toFixed(1)}`}
-              className="flex-none rounded-full border border-ink/10 bg-white px-4 py-2 text-sm font-semibold whitespace-nowrap hover:border-blue">
-              {t.levels[i]!.name} <bdi dir="ltr" className="text-muted">{g.min.toFixed(0)}+</bdi>
+              className="flex-none rounded-full bg-white/10 px-4 py-2 text-sm font-semibold whitespace-nowrap text-white hover:bg-neon hover:text-ink">
+              {t.levels[i]!.name} <bdi dir="ltr" className="opacity-70">{g.min.toFixed(0)}+</bdi>
             </Link>
           ))}
+        </Container>
+      </section>
+
+      {/* About */}
+      <Container className="grid items-center gap-12 py-20 lg:grid-cols-2 lg:py-28">
+        <div className="relative grid grid-cols-[1fr_.8fr] gap-4">
+          <div className="relative aspect-[3/4] overflow-hidden rounded-[28px]">
+            <Image src={PHOTOS.community} alt="" fill sizes="(min-width: 1024px) 320px, 55vw" className="object-cover" />
+          </div>
+          <div className="flex flex-col gap-4 pt-12">
+            <div className="relative aspect-[3/4] overflow-hidden rounded-[28px]">
+              <Image src="/photos/mo.webp" alt={L.hosted} fill sizes="(min-width: 1024px) 260px, 45vw" className="object-cover" />
+            </div>
+            <div className="rounded-2xl bg-neon p-4 text-ink">
+              <b className="block font-display text-[15px]">{L.hosted}</b>
+              <span className="text-[13px]">{L.hostedSub}</span>
+            </div>
+          </div>
+        </div>
+        <div>
+          <Head tag={L.aboutTag} title={L.aboutTitle} sub={L.aboutSub} />
+          <ul className="mt-6 flex flex-wrap gap-2">
+            {L.who.map(w => <li key={w} className="rounded-full border border-white/15 px-3.5 py-1.5 text-sm text-white/85">{w}</li>)}
+          </ul>
+          <div className="mt-8 grid gap-6 sm:grid-cols-2">
+            {([[L.forPlayers, L.players], [L.forOrgs, L.orgs]] as const).map(([h, items]) => (
+              <div key={h}>
+                <b className="font-display text-[15px]">{h}</b>
+                <ul className="mt-3 flex flex-col gap-2.5">
+                  {items.map(x => (
+                    <li key={x} className="flex gap-2.5 text-sm text-white/80">
+                      <span className="grid size-5 flex-none place-items-center rounded-full bg-neon text-ink"><Icon name="check" className="size-3.5" /></span>{x}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
         </div>
       </Container>
 
-      {featured.length > 0 && (
-        <Container className="mt-14">
-          <SectionHead title={t.site.featuredTitle} sub={t.site.featuredSub} />
-          <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
-            {featured.map(x => <PosterCard key={x.id} tournament={x} />)}
-          </div>
-        </Container>
-      )}
-
-      <Container className="mt-14">
-        <SectionHead title={t.site.upcomingTitle} sub={t.site.upcomingSub}
-          action={<Link href="/tournaments" className="btn btn-ghost btn-sm flex-none">{t.site.seeAll}</Link>} />
-        {upcoming.length > 0 ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {upcoming.map(x => <TournamentCard key={x.id} tournament={x} />)}
-          </div>
-        ) : (
-          <div className="glass rounded-[30px] p-8 text-center md:p-12">
-            <h3 className="text-xl font-bold">{t.homeEmpty.title}</h3>
-            <p className="mx-auto mt-2 max-w-lg text-muted">{t.homeEmpty.sub}</p>
-            <div className="mt-5 flex flex-col justify-center gap-3 sm:flex-row">
-              <Link href="/matches" className="btn btn-neon">{t.homeEmpty.matches}</Link>
+      {/* Video */}
+      <Container>
+        <section className="relative overflow-hidden rounded-[32px]">
+          <video className="aspect-[16/10] w-full object-cover md:aspect-[21/9]" src="/videos/community.mp4" poster={PHOTOS.community}
+            autoPlay muted loop playsInline preload="metadata" aria-label={L.videoTitle} />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#061638]/90 via-transparent to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 p-5 md:p-8">
+            <div className="max-w-md">
+              <h2 className="text-2xl font-bold md:text-3xl">{L.videoTitle}</h2>
+              <p className="mt-1 text-sm text-white/80 md:text-base">{L.videoSub}</p>
             </div>
-          </div>
-        )}
-      </Container>
-
-      {/* Players: a real sequence, so it is numbered */}
-      <Container className="mt-20">
-        <SectionHead title={t.site.howTitle} />
-        <ol className="grid gap-4 md:grid-cols-3">
-          {[[t.site.how1, t.site.how1Sub], [t.site.how2, t.site.how2Sub], [t.site.how3, t.site.how3Sub]].map(([h, s], i) => (
-            <li key={h} className="glass rounded-[26px] p-6">
-              <span className="grid size-11 place-items-center rounded-full bg-blue font-display text-lg font-extrabold text-white" dir="ltr">{i + 1}</span>
-              <h3 className="mt-4 text-lg font-bold">{h}</h3>
-              <p className="mt-1 text-sm text-muted">{s}</p>
-            </li>
-          ))}
-        </ol>
-      </Container>
-
-      {/* Open matches: the other way to play */}
-      <Container className="mt-20" >
-        <section className="glass-dark relative grid overflow-hidden rounded-[36px] md:grid-cols-2">
-          <div className="relative min-h-60 md:order-2 md:min-h-full">
-            <Image src={PHOTOS.celebration} alt="" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-ink/80 to-transparent md:bg-gradient-to-l" />
-          </div>
-          <div className="relative p-7 md:p-10">
-            <h2 className="text-3xl font-extrabold md:text-4xl">{t.site.mpTitle}</h2>
-            <p className="mt-2 text-white/75">{t.site.mpSub}</p>
-            <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-              {([
-                ["ball", t.site.mpF1, t.site.mpF1Sub], ["check", t.site.mpF2, t.site.mpF2Sub],
-                ["users", t.site.mpF3, t.site.mpF3Sub], ["share", t.site.mpF4, t.site.mpF4Sub],
-              ] as [IconName, string, string][]).map(([ic, h, s]) => (
-                <li key={h} className="flex gap-3">
-                  <span className="grid size-10 flex-none place-items-center rounded-2xl bg-neon text-ink"><Icon name={ic} /></span>
-                  <div><b className="block text-sm">{h}</b><span className="text-[13px] text-white/65">{s}</span></div>
-                </li>
-              ))}
-            </ul>
-            <Link href="/matches" className="btn btn-neon mt-8">{t.site.mpCta}</Link>
+            {stats.tournaments > 0 && (
+              <div className="rounded-2xl bg-neon px-5 py-3 text-ink">
+                <b className="num block font-display text-3xl" dir="ltr">{stats.tournaments}</b>
+                <span className="text-sm font-semibold">{L.events}</span>
+              </div>
+            )}
           </div>
         </section>
       </Container>
 
-      {/* Web app */}
-      <Container className="mt-20">
-        <section className="glass grid items-center gap-6 rounded-[36px] p-7 md:grid-cols-[1fr_auto] md:p-10">
-          <div>
-            <h2 className="text-2xl font-extrabold md:text-3xl">{t.site.appTitle}</h2>
-            <p className="mt-2 max-w-lg text-muted">{t.site.appSub}</p>
-            <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold">
-              <Icon name="download" className="size-4 text-blue" /> {t.site.appStep}
-            </p>
+      {/* Events */}
+      <Container className="py-20 lg:py-28">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <Head tag={L.eventsTag} title={L.eventsTitle} sub={L.eventsSub} />
+          <Link href="/tournaments" className="btn btn-ghost btn-sm">{t.site.seeAll}</Link>
+        </div>
+        {featured.length > 0 && (
+          <div className="no-scrollbar -mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
+            {featured.map(x => <PosterCard key={x.id} tournament={x} />)}
           </div>
-          <div className="relative mx-auto h-56 w-36 overflow-hidden rounded-[28px] border-4 border-ink shadow-[0_24px_50px_-20px_rgb(10_26_92/0.6)]">
-            <Image src={PHOTOS.player} alt="" fill sizes="144px" className="object-cover" />
-            <div className="absolute inset-x-2 bottom-2 rounded-2xl bg-white/90 p-2 text-center text-[11px] font-bold">{t.apply.cta}</div>
+        )}
+        {upcoming.length > 0 ? (
+          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {upcoming.map(x => <TournamentCard key={x.id} tournament={x} />)}
+          </div>
+        ) : (
+          <div className="glass mt-8 rounded-[28px] p-8 text-center md:p-12">
+            <h3 className="text-xl font-bold">{t.homeEmpty.title}</h3>
+            <p className="mx-auto mt-2 max-w-lg text-muted">{t.homeEmpty.sub}</p>
+            <Link href="/matches" className="btn btn-ink mt-5">{t.homeEmpty.matches}</Link>
+          </div>
+        )}
+      </Container>
+
+      {/* Why */}
+      <section className="bg-[#04102b] py-20 lg:py-28">
+        <Container>
+          <Head tag={L.whyTag} title={L.whyTitle} />
+          <ul className="mt-10 flex flex-col gap-3">
+            {L.why.map((w, i) => (
+              <li key={w.h} className={`grid items-center gap-2 rounded-[24px] px-6 py-6 md:grid-cols-[1fr_1.3fr_auto] md:gap-8 md:px-8 ${i === 1 ? "bg-blue" : "border border-white/10"}`}>
+                <h3 className="text-xl font-bold md:text-2xl">{w.h}</h3>
+                <p className="text-white/75">{w.s}</p>
+                <span className={`hidden size-12 place-items-center rounded-full md:grid ${i === 1 ? "bg-neon text-ink" : "bg-white/10"}`}>
+                  <Icon name={(["chart", "pulse", "trophy"] as const)[i] ?? "trophy"} className="size-5" />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Container>
+      </section>
+
+      {/* Steps + open matches */}
+      <Container className="grid gap-10 py-20 lg:grid-cols-[1fr_1fr] lg:py-28">
+        <div>
+          <Head tag={L.stepsTag} title={t.site.howTitle} />
+          <ol className="mt-8 flex flex-col gap-5">
+            {L.steps.map((s, i) => (
+              <li key={s.h} className="flex gap-4">
+                <span className="grid size-12 flex-none place-items-center rounded-full bg-neon font-display text-lg font-bold text-ink" dir="ltr">{i + 1}</span>
+                <div><h3 className="text-lg font-bold">{s.h}</h3><p className="text-sm text-white/70">{s.s}</p></div>
+              </li>
+            ))}
+          </ol>
+        </div>
+        <section className="relative overflow-hidden rounded-[32px] bg-blue">
+          <div className="relative h-56">
+            <Image src={PHOTOS.celebration} alt="" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover" />
+          </div>
+          <div className="p-7">
+            <h2 className="text-2xl font-bold">{t.site.mpTitle}</h2>
+            <p className="mt-2 text-white/80">{t.site.mpSub}</p>
+            <Link href="/matches" className="btn btn-neon mt-6">{t.site.mpCta}</Link>
+          </div>
+        </section>
+      </Container>
+
+      {/* FAQ */}
+      <Container className="pb-20 lg:pb-28">
+        <Head tag={L.faqTag} title={L.faqTitle} center />
+        <div className="mx-auto mt-10 flex max-w-3xl flex-col gap-3">
+          {L.faq.map(f => (
+            <details key={f.q} className="group rounded-2xl border border-white/10 px-5 open:bg-white/[.04]">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-semibold [&::-webkit-details-marker]:hidden">
+                {f.q}
+                <span className="grid size-8 flex-none place-items-center rounded-full bg-white/10 transition-transform group-open:rotate-45"><Icon name="plus" className="size-4" /></span>
+              </summary>
+              <p className="pb-5 text-white/75">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </Container>
+
+      {/* Final call */}
+      <Container>
+        <section className="relative overflow-hidden rounded-[32px] bg-neon px-6 py-12 text-center text-ink md:py-16">
+          <h2 className="mx-auto max-w-2xl text-[28px] leading-tight font-bold md:text-[40px]">{L.ctaTitle}</h2>
+          <p className="mx-auto mt-3 max-w-lg">{L.ctaSub}</p>
+          <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+            <Link href="/signup" className="btn btn-ink">{t.signup.signUp}</Link>
+            <Link href="/tournaments" className="btn border border-ink/20 text-ink hover:bg-ink/5">{L.cta}</Link>
           </div>
         </section>
       </Container>

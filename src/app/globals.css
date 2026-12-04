@@ -135,3 +135,33 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; letter-spacin
 .console .glass { background: #fff; border-color: rgb(11 20 48 / 0.08); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
 .console main > .wrap:first-child { padding-top: 8px; }
 
+/* Public site: a night court. Deep navy page, white cards, lime and court-blue accents, wide display type. */
+.site { --muted: #a9b7da; background: #061638; color: #fff; }
+.site h1, .site h2, .site h3, .site .font-display {
+  font-family: var(--font-orbitron), var(--font-alexandria), var(--font-plex-ar), system-ui, sans-serif;
+  letter-spacing: .005em;
+}
+.site .glass, .site .bg-white, .site .bg-white\/70, .site .bg-white\/80, .site .bg-white\/90, .site .bg-white\/95 { color: var(--ink); --muted: #56607e; }
+.site .glass { background: #fff; border-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 20px 44px -28px rgb(0 0 0 / .6); }
+.site .glass-dark { background: #0b2150; border: 1px solid rgb(255 255 255 / .06); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.site .btn-ink { background: var(--blue); color: #fff; }
+.site .btn-ghost { background: #fff; color: var(--ink); border-color: transparent; }
+.site .glass .btn-ghost, .site .bg-white .btn-ghost { background: rgb(11 20 48 / .05); }
+.site .mesh-off { display: none; }
+/* small lime tag above a section title */
+.tag { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; background: var(--neon); color: var(--ink); padding: 4px 14px; font-size: 13px; font-weight: 700; }
+.tag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+/* round blue arrow button */
+.arrow { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; background: var(--blue); color: #fff; flex: none; }
+[dir="rtl"] .arrow svg { transform: scaleX(-1); }
+
+/* light-theme utilities that land straight on the navy page: lift them, and keep the originals inside white cards */
+.site .text-blue { color: #8fb0ff; }
+.site .bg-ink\/5 { background: rgb(255 255 255 / .07); }
+.site .border-ink\/10, .site .border-ink\/5 { border-color: rgb(255 255 255 / .1); }
+.site :is(.glass, .bg-white, .bg-white\/70, .bg-white\/80, .bg-white\/90, .bg-white\/95) .text-blue { color: var(--blue); }
+.site :is(.glass, .bg-white, .bg-white\/70, .bg-white\/80, .bg-white\/90, .bg-white\/95) .bg-ink\/5 { background: rgb(11 20 48 / .05); }
+.site :is(.glass, .bg-white, .bg-white\/70, .bg-white\/80, .bg-white\/90, .bg-white\/95) :is(.border-ink\/10, .border-ink\/5) { border-color: rgb(11 20 48 / .1); }
+.site .glass.bg-white\/70, .site .bg-white\/70 { background: #fff; }
+/* active filter chips: lime on navy */
+.site .border-ink.bg-ink { background: var(--neon); border-color: var(--neon); color: var(--ink); }
