@@ -21,7 +21,8 @@ export function CapacityBar({ value, max, onBlue }: { value: number; max: number
 
 export type IconName =
   | "back" | "copy" | "share" | "wa" | "check" | "pin" | "trophy" | "home" | "user" | "grid" | "plus" | "inbox"
-  | "qr" | "users" | "calendar" | "link" | "x" | "phone" | "chevron" | "ball" | "download" | "camera" | "rules" | "spark";
+  | "qr" | "users" | "calendar" | "link" | "x" | "phone" | "chevron" | "ball" | "download" | "camera" | "rules" | "spark"
+  | "chart" | "settings" | "logout" | "menu" | "shield" | "list" | "search" | "external" | "edit" | "pulse";
 const PATHS: Record<IconName, string> = {
   back: "M15 6l-6 6 6 6",
   chevron: "M9 6l6 6-6 6",
@@ -47,6 +48,16 @@ const PATHS: Record<IconName, string> = {
   camera: "M4 8h3l2-3h6l2 3h3v12H4zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z",
   rules: "M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7",
   spark: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6",
+  chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
+  settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.1 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4.1V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
+  logout: "M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11",
+  menu: "M4 6h16M4 12h16M4 18h16",
+  shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+  list: "M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5",
+  external: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
+  edit: "M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
+  pulse: "M3 12h4l3-7 4 14 3-7h4",
 };
 export function Icon({ name, className = "size-5" }: { name: IconName; className?: string }) {
   return (

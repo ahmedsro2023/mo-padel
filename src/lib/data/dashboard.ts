@@ -3,7 +3,6 @@ import type { DB } from "@/lib/db/client";
 import * as s from "@/lib/db/schema";
 import { periodRange } from "@/lib/engine/rankings";
 import { rankings } from "./rankings";
-import { portfolio } from "./report";
 import { pendingCounts } from "./tournaments";
 import type { TournamentView } from "./types";
 
@@ -32,11 +31,10 @@ export type Attention =
 const label = (x: TournamentView) => (x.category ? `${x.name} · ${x.category}` : x.name);
 
 /** Everything the dashboard shows beyond the event list, in a handful of queries. */
-export async function dashboardData(db: DB, organizerId: string | null, mine: TournamentView[], now = new Date()) {
+export async function dashboardData(db: DB, mine: TournamentView[], now = new Date()) {
   const ids = mine.map(x => x.id);
-  const month = periodRange("month", now);
   const last = periodRange("lastMonth", now);
-  const [pending, missing, folio, pom] = await Promise.all([
+  const [pending, missing, pom] = await Promise.all([
     pendingCounts(ids),
     ids.length
       ? db.select({ id: s.matches.tournamentId, n: sql<number>`count(*)::int` }).from(s.matches)
@@ -45,7 +43,6 @@ export async function dashboardData(db: DB, organizerId: string | null, mine: To
           isNotNull(s.matches.teamB), isNull(s.matches.winnerTeamId), lt(s.matches.scheduledAt, now)))
         .groupBy(s.matches.tournamentId)
       : [],
-    portfolio(db, organizerId),
     rankings(db, last.from, last.to, 1),
   ]);
   const missingBy = new Map(missing.map(r => [r.id, r.n]));
@@ -76,14 +73,8 @@ export async function dashboardData(db: DB, organizerId: string | null, mine: To
   }
   for (const x of mine) if (x.status === "draft" && x.startsAt > now) attention.push({ kind: "draft", id: x.id, name: label(x) });
 
-  const key = new Date(month.from!.getTime() + 4 * 3600_000).toISOString().slice(0, 7);
-  const m = folio.months.find(r => r.month === key);
   return {
     pending, next, nextLive: !!next && live[0] === next, checkIn, attention,
-    month: {
-      players: m?.players ?? 0, events: m?.events ?? 0, matches: m?.matches ?? 0,
-      returning: m && m.players ? Math.round((m.returning / m.players) * 100) : null,
-    },
     pom: pom[0] ?? null,
   };
 }

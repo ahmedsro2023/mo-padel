@@ -129,3 +129,9 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; letter-spacin
   .page-in, .intro-mark, .intro-ball, .intro-word { animation: none; }
   .intro { display: none; }
 }
+
+/* Organizer console: flat white panels instead of glass, and no moving background behind it. */
+.console { position: relative; z-index: 2; }
+.console .glass { background: #fff; border-color: rgb(11 20 48 / 0.08); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+.console main > .wrap:first-child { padding-top: 8px; }
+
