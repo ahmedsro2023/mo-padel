@@ -13,6 +13,8 @@ export interface TournamentRecord extends TournamentRow {
 /** What pages need: the record plus the live count of confirmed teams. */
 export interface TournamentView extends TournamentRecord {
   confirmedTeams: number;
+  /** saved places (main first) with map links; empty for events typed in by hand */
+  places?: { name: string; map: string | null }[];
   /** social: players signed up (social tournaments count players, 2 per team place) */
   confirmedPlayers: number;
 }

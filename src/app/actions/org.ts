@@ -7,7 +7,7 @@ import { isAdmin } from "@/lib/auth/accounts";
 import { currentOrganizer } from "@/lib/auth/current";
 import { COVER_CHOICES } from "@/lib/data/photos";
 import { channelsOf, findById, takenSlugs } from "@/lib/data/tournaments";
-import { venueById, type Venue } from "@/lib/data/venues";
+import { venueById, type Venue, venuesByIds } from "@/lib/data/venues";
 import { RULES_MAX } from "@/content/padel-rules";
 import { getDb } from "@/lib/db/client";
 import { and, eq, sql } from "drizzle-orm";
@@ -44,6 +44,8 @@ export interface CreateDraft {
   draft?: boolean;
   /** custom WhatsApp message, "" = organizer template or default */
   shareMessage?: string;
+  /** more saved places for an event played across several clubs */
+  extraVenueIds?: string[];
 }
 
 
@@ -120,8 +122,10 @@ export async function createTournament(d: CreateDraft): Promise<CreateResult> {
   const place = await venueById(d.venueId, org.player.id);
   if (!place) return { ok: false, error: "invalid", field: "venue" };
   const social = d.playType === "social";
+  const extra = (await venuesByIds((d.extraVenueIds ?? []).slice(0, 8), org.player.id)).filter(v => v.id !== place.id);
+  const venueName = [place.name, ...extra.map(v => v.name)].join(" + ").slice(0, 200);
   const parsed = createTournamentSchema.safeParse({
-    ...d, venue: place.name, startsAt: new Date(d.startsAt), format: d.league && !social ? "league" : suggestFormat(d.capacity), prize: d.prize || undefined,
+    ...d, venue: venueName, startsAt: new Date(d.startsAt), format: d.league && !social ? "league" : suggestFormat(d.capacity), prize: d.prize || undefined,
     // social: no levels, no approvals, no rules
     ...(social ? { levelMin: 0, levelMax: 7, teamCap: null, approvalMode: "auto" } : {}),
   });
@@ -142,7 +146,7 @@ export async function createTournament(d: CreateDraft): Promise<CreateResult> {
         levelMin: v.levelMin, levelMax: v.levelMax, teamCap: v.teamCap, capacity: v.capacity, format: v.format,
         matchFormat: v.matchFormat, approvalMode: v.approvalMode, prize: v.prize ?? null,
         coverUrl: cover, status: d.draft ? "draft" : "open", organizerId: org.player.id,
-        playType: social ? "social" : "competition", rules, venueId: place.id, shareMessage: shareMessage || null, ...extras,
+        playType: social ? "social" : "competition", rules, venueId: place.id, extraVenueIds: extra.map(v => v.id), shareMessage: shareMessage || null, ...extras,
       });
       await tx.insert(s.tournamentOrganizers).values({ tournamentId: id, playerId: org.player.id, role: "full" });
       await tx.insert(s.activityLog).values({

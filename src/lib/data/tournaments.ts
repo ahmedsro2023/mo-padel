@@ -13,16 +13,21 @@ const confirmed = sql<number>`(${s.tournaments.offlineTeams} + (select count(*) 
 /** social: players taking part (each signs up alone; offline teams count as 2) */
 const players = sql<number>`(${s.tournaments.offlineTeams} * 2 + (select count(*) from ${s.entries} where ${s.entries.tournamentId} = ${s.tournaments.id} and ${s.entries.status} = 'approved'))::int`;
 
+/** The event's places (main first) with their map links, for the WhatsApp message. */
+const places = sql<{ name: string; map: string | null }[]>`(select coalesce(json_agg(json_build_object('name', v.name, 'map', v.map_url)
+  order by array_position(array[${s.tournaments.venueId}] || ${s.tournaments.extraVenueIds}, v.id)), '[]'::json)
+  from ${s.venues} v where v.id = ${s.tournaments.venueId} or v.id = any(${s.tournaments.extraVenueIds}))`;
+
 async function selectViews(where?: ReturnType<typeof and>, order: "start" | "created" = "start"): Promise<TournamentView[]> {
   const db = await getDb();
   const rows = await db
-    .select({ t: s.tournaments, organizerName: sql<string>`coalesce(${s.players.name}, '')`, organizerTemplates: s.organizers.messageTemplates, confirmedTeams: confirmed, confirmedPlayers: players })
+    .select({ t: s.tournaments, organizerName: sql<string>`coalesce(${s.players.name}, '')`, organizerTemplates: s.organizers.messageTemplates, confirmedTeams: confirmed, confirmedPlayers: players, places })
     .from(s.tournaments)
     .leftJoin(s.players, eq(s.players.id, s.tournaments.organizerId))
     .leftJoin(s.organizers, eq(s.organizers.playerId, s.tournaments.organizerId))
     .where(where)
     .orderBy(order === "start" ? asc(s.tournaments.startsAt) : desc(s.tournaments.createdAt));
-  return rows.map(r => ({ ...r.t, organizerName: r.organizerName, organizerTemplates: r.organizerTemplates, confirmedTeams: r.confirmedTeams, confirmedPlayers: r.confirmedPlayers }));
+  return rows.map(r => ({ ...r.t, organizerName: r.organizerName, organizerTemplates: r.organizerTemplates, confirmedTeams: r.confirmedTeams, confirmedPlayers: r.confirmedPlayers, places: r.places ?? [] }));
 }
 
 export interface ListFilter {

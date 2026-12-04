@@ -22,7 +22,7 @@ import { signupClosed } from "@/lib/apply/service";
 import { getDb } from "@/lib/db/client";
 import { publishedDraws } from "@/lib/draw/service";
 import { hasLive } from "@/lib/live/service";
-import { venueById } from "@/lib/data/venues";
+import { venueById, venuesByIds } from "@/lib/data/venues";
 import { EventTags } from "@/components/StatusPill";
 import { placesLeft, type TournamentView } from "@/lib/data/types";
 import { levelGroup } from "@/lib/levels";
@@ -62,7 +62,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
   const t = await getT();
   const x = await load((await params).slug);
   const via = (await searchParams).via ?? null;
-  const [teams, me, place, series] = await Promise.all([listTeams(x.id), currentPlayer(), venueById(x.venueId), seriesOf(x.seriesId)]);
+  const [teams, me, place, series, extraPlaces] = await Promise.all([listTeams(x.id), currentPlayer(), venueById(x.venueId), seriesOf(x.seriesId), venuesByIds(x.extraVenueIds ?? [])]);
   // a draft is only for its organizer (and the admin)
   if (x.status === "draft" && !(me && (me.id === x.organizerId || (await isAdmin(await getDb(), me.id))))) notFound();
   const closed = signupClosed({ closesAt: x.applicationsCloseAt }, new Date());
@@ -203,17 +203,22 @@ export default async function TournamentPage({ params, searchParams }: Props) {
 
           <section>
             <h2 className="mb-3 text-xl font-bold">{t.place.title}</h2>
-            <div className="glass overflow-hidden rounded-[26px] sm:flex">
-              {place?.photoUrl && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={place.photoUrl} alt={`${t.place.courtPhoto}: ${place.name}`} loading="lazy"
-                  className="aspect-[16/9] w-full object-cover sm:aspect-auto sm:w-64" />
-              )}
-              <div className="flex flex-1 flex-col justify-center gap-1 p-5">
-                <p className="flex items-center gap-2 text-lg font-bold"><Icon name="pin" className="size-5 text-blue" /> {place?.name ?? x.venue}</p>
-                {place?.area && <p className="text-sm text-muted">{place.area} · {t.place.city}</p>}
-                <a href={mapUrl} target="_blank" rel="noopener" className="btn btn-ghost btn-sm mt-2 self-start">{t.place.openMap}</a>
-              </div>
+            <div className="flex flex-col gap-3">
+              {[place, ...extraPlaces].map((v, i) => (
+                <div key={v?.id ?? "typed"} className="glass overflow-hidden rounded-[26px] sm:flex">
+                  {v?.photoUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={v.photoUrl} alt={`${t.place.courtPhoto}: ${v.name}`} loading="lazy"
+                      className="aspect-[16/9] w-full object-cover sm:aspect-auto sm:w-64" />
+                  )}
+                  <div className="flex flex-1 flex-col justify-center gap-1 p-5">
+                    <p className="flex items-center gap-2 text-lg font-bold"><Icon name="pin" className="size-5 text-blue" /> {v?.name ?? x.venue}</p>
+                    {v?.area && <p className="text-sm text-muted">{v.area} · {t.place.city}</p>}
+                    <a href={i === 0 ? mapUrl : v?.mapUrl ?? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${v?.name} Dubai`)}`}
+                      target="_blank" rel="noopener" className="btn btn-ghost btn-sm mt-2 self-start">{t.place.openMap}</a>
+                  </div>
+                </div>
+              ))}
             </div>
           </section>
 

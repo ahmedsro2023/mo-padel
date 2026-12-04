@@ -46,7 +46,7 @@ export const createTournamentSchema = z
     name: z.string().trim().min(3).max(60),
     slug: slugSchema,
     startsAt: z.coerce.date(),
-    venue: z.string().trim().min(2).max(80),
+    venue: z.string().trim().min(2).max(200),
     levelMin: ratingSchema,
     levelMax: ratingSchema,
     teamCap: z.number().min(0).max(14).nullable().default(null),

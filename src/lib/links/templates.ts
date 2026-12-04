@@ -5,9 +5,9 @@ export type MessageTemplates = Partial<Record<TemplateKey, string>>;
 export const TEMPLATE_MAX = 1000;
 
 export const TEMPLATE_PLACEHOLDERS: Record<TemplateKey, readonly string[]> = {
-  announce: ["name", "date", "time", "venue", "level", "places", "link"],
+  announce: ["name", "date", "time", "venue", "map", "level", "places", "link"],
   invite: ["name", "event", "link"],
-  approved: ["player", "event", "date", "time", "venue", "link"],
+  approved: ["player", "event", "date", "time", "venue", "map", "link"],
   match: ["when", "venue", "level", "places", "link"],
 };
 

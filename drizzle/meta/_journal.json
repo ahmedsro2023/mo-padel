@@ -64,6 +64,13 @@
       "when": 1796407160300,
       "tag": "0008_share_message",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796414587149,
+      "tag": "0009_extra_venues",
+      "breakpoints": true
     }
   ]
 }

@@ -51,6 +51,7 @@ export function CreateForm({ venues, covers }: { venues: Venue[]; covers: readon
   const [socialEntry, setSocialEntry] = useState<"solo" | "pairs" | "both">("solo");
   const [rules, setRules] = useState<string>(defaultRules(t.locale));
   const [shareMessage, setShareMessage] = useState("");
+  const [extraIds, setExtraIds] = useState<string[]>([]);
   const [place, setPlace] = useState<Venue | null>(venues.length === 1 ? venues[0]! : null);
   const social = playType === "social";
   const [levelMin, setMin] = useState(3.0);
@@ -92,7 +93,7 @@ export function CreateForm({ venues, covers }: { venues: Venue[]; covers: readon
       const r = await createTournament({
         name: name.trim(), slug, startsAt, venueId: place.id, levelMin, levelMax, teamCap, capacity,
         matchFormat, approvalMode, prize: prize.trim(), coverIndex: cover, playType, rules,
-        league: kind === "league", description, isPrivate, category, socialEntry, draft, shareMessage,
+        league: kind === "league", description, isPrivate, category, socialEntry, draft, shareMessage, extraVenueIds: extraIds.filter(id => id !== place.id),
         endsAt: endTime ? `${date}T${endTime}:00${UTC_OFFSET}` : "",
         closesAt: closeDate ? `${closeDate}T${closeTime || "18:00"}:00${UTC_OFFSET}` : "",
         courts: courtsText.split(/[,،\n]/).map(c => c.trim()).filter(Boolean),
@@ -104,7 +105,20 @@ export function CreateForm({ venues, covers }: { venues: Venue[]; covers: readon
     });
   };
 
-  const levelGroupOn = (i: number) => levelMin === LEVEL_GROUPS[i]!.min && Math.abs(levelMax - LEVEL_GROUPS[i]!.max) < 0.01;
+  // levels: pick one or several neighbouring groups; the band runs from the lowest to the highest picked
+  const groupsOn = LEVEL_GROUPS.map(g => g.min >= levelMin - 0.001 && g.max <= levelMax + 0.001);
+  const toggleGroup = (i: number) => {
+    const on = groupsOn.map((x, k) => x ? k : -1).filter(k => k >= 0);
+    let lo: number, hi: number;
+    if (!groupsOn[i]) { lo = Math.min(i, ...on); hi = Math.max(i, ...on); }
+    else if (on.length === 1) return;
+    else if (i === on[0]) { lo = i + 1; hi = on.at(-1)!; }
+    else if (i === on.at(-1)) { lo = on[0]!; hi = i - 1; }
+    else { lo = hi = i; }
+    setMin(LEVEL_GROUPS[lo]!.min); setMax(LEVEL_GROUPS[hi]!.max);
+  };
+  const allPlaces = place && !venues.some(v => v.id === place.id) ? [...venues, place] : venues;
+  const otherPlaces = allPlaces.filter(v => v.id !== place?.id);
   const when = new Date(startsAt);
   const coverSrc = cover === -1 && place?.photoUrl ? place.photoUrl : covers[cover] ?? covers[0]!;
   const kindName = social ? t.play.social : kind === "league" ? t.ev.league : t.ev.tournament;
@@ -190,13 +204,31 @@ export function CreateForm({ venues, covers }: { venues: Venue[]; covers: readon
 
         <Step n={next()} title={t.place.title}>
           <VenuePicker venues={venues} value={place?.id ?? null} onChange={pickPlace} />
+          {place && otherPlaces.length > 0 && (
+            <div className="mt-5 border-t border-white/10 pt-4">
+              <p className={label}>{t.mk.morePlaces}</p>
+              <p className={`mt-1 ${soft}`}>{t.mk.morePlacesHint}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {otherPlaces.map(v => {
+                  const on = extraIds.includes(v.id);
+                  return (
+                    <button key={v.id} type="button" aria-pressed={on} onClick={() => setExtraIds(on ? extraIds.filter(x => x !== v.id) : [...extraIds, v.id])} className={chip(on)}>
+                      <Icon name={on ? "check" : "plus"} className="-ms-1 me-1 inline size-4" />{v.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </Step>
 
         {!social && (
-          <Step n={next()} title={t.org.level} hint={<b className="num text-white" dir="ltr">{levelMin.toFixed(1)} – {levelMax.toFixed(1)}</b>}>
+          <Step n={next()} title={t.org.level} hint={<>{t.mk.levelsHint} · </>} aside={<b className="num text-white" dir="ltr">{levelMin.toFixed(1)} – {levelMax.toFixed(1)}</b>}>
             <div className="no-scrollbar mb-4 flex gap-2 overflow-x-auto">
               {LEVEL_GROUPS.map((g, i) => (
-                <button key={i} type="button" onClick={() => { setMin(g.min); setMax(g.max); }} className={chip(levelGroupOn(i))}>{t.levels[i]!.name}</button>
+                <button key={i} type="button" aria-pressed={groupsOn[i]} onClick={() => toggleGroup(i)} className={chip(!!groupsOn[i])}>
+                  {groupsOn[i] && <Icon name="check" className="-ms-1 me-1 inline size-4" />}{t.levels[i]!.name}
+                </button>
               ))}
             </div>
             <LevelRail lo={levelMin} hi={levelMax} />

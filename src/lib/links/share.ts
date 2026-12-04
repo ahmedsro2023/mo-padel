@@ -36,7 +36,15 @@ export interface ShareInput {
   shareMessage?: string | null;
   /** the organizer's templates; their announcement is used when the event has no message of its own */
   organizerTemplates?: Record<string, string> | null;
+  /** saved places with map links (main first) */
+  places?: { name: string; map: string | null }[];
 }
+
+/** One line per place: name, then its map link when there is one. */
+const placeLines = (t: { venue: string; places?: { name: string; map: string | null }[] }) =>
+  t.places?.length ? t.places.flatMap(p => [`📍 ${p.name}`, ...(p.map ? [p.map] : [])]) : [`📍 ${t.venue}`];
+const mapLinks = (t: { places?: { name: string; map: string | null }[] }) =>
+  (t.places ?? []).filter(p => p.map).map(p => (t.places!.length > 1 ? `${p.name}: ${p.map}` : p.map!)).join("\n");
 
 export const SHARE_PLACEHOLDERS = TEMPLATE_PLACEHOLDERS.announce;
 export const SHARE_MESSAGE_MAX = TEMPLATE_MAX;
@@ -58,7 +66,7 @@ export function shareText(t: ShareInput, locale = "ar"): string {
     const en = locale === "en";
     const places = left === 0 ? (en ? "Full, join the waitlist" : "الأماكن كملت، سجّل في قايمة الانتظار") : en ? `${left} places left` : `فاضل ${left} أماكن`;
     return renderShareMessage(custom, {
-      name: t.name, date: fmtDay(t.startsAt, locale), time: fmtTime(t.startsAt, locale), venue: t.venue,
+      name: t.name, date: fmtDay(t.startsAt, locale), time: fmtTime(t.startsAt, locale), venue: t.venue, map: mapLinks(t),
       level: social ? (en ? "any level" : "أي مستوى") : range, places, link: url,
     });
   }
@@ -67,7 +75,7 @@ export function shareText(t: ShareInput, locale = "ar"): string {
     return [
       `🎾 ${t.name}`,
       `🗓️ ${fmtDay(t.startsAt, "en")} at ${fmtTime(t.startsAt, "en")}`,
-      `📍 ${t.venue}`,
+      ...placeLines(t),
       social ? `Social play · any level · come alone · ${places}` : `Level ${range} · ${t.capacity} teams · ${places}`,
       "Sign up here 👇",
       url,
@@ -77,7 +85,7 @@ export function shareText(t: ShareInput, locale = "ar"): string {
   return [
     `🎾 ${t.name}`,
     `🗓️ ${fmtDay(t.startsAt)} الساعة ${fmtTime(t.startsAt)}`,
-    `📍 ${t.venue}`,
+    ...placeLines(t),
     social ? `لعب اجتماعي · أي مستوى · تعالى لوحدك · ${places}` : `مستوى ${range} · ${t.capacity} فريق · ${places}`,
     "سجّل من هنا 👇",
     url,
@@ -86,10 +94,10 @@ export function shareText(t: ShareInput, locale = "ar"): string {
 
 /** The "you're confirmed / reminder" message for one player, from the organizer's template or the default. */
 export function playerMessage(
-  x: { name: string; startsAt: Date; venue: string; slug: string; organizerTemplates?: Record<string, string> | null },
+  x: { name: string; startsAt: Date; venue: string; slug: string; organizerTemplates?: Record<string, string> | null; places?: { name: string; map: string | null }[] },
   player: string, locale: string, fallback: string,
 ): string {
   return fillTemplate(templateOf(x.organizerTemplates, "approved") ?? fallback, {
-    player, event: x.name, date: fmtDay(x.startsAt, locale), time: fmtTime(x.startsAt, locale), venue: x.venue, link: tournamentUrl(x.slug),
+    player, event: x.name, date: fmtDay(x.startsAt, locale), time: fmtTime(x.startsAt, locale), venue: x.venue, map: mapLinks(x), link: tournamentUrl(x.slug),
   });
 }

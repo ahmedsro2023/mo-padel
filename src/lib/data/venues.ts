@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import * as s from "@/lib/db/schema";
 
@@ -23,6 +23,17 @@ export async function venueById(id: string | null, organizerId?: string): Promis
   const [r] = await db.select().from(s.venues)
     .where(organizerId ? and(eq(s.venues.id, id), eq(s.venues.organizerId, organizerId)) : eq(s.venues.id, id));
   return r ? toVenue(r) : null;
+}
+
+/** Several places, in the order asked (missing or someone else's are skipped). */
+export async function venuesByIds(ids: string[], organizerId?: string): Promise<Venue[]> {
+  const want = [...new Set(ids.filter(Boolean))];
+  if (!want.length) return [];
+  const db = await getDb();
+  const rows = await db.select().from(s.venues)
+    .where(organizerId ? and(inArray(s.venues.id, want), eq(s.venues.organizerId, organizerId)) : inArray(s.venues.id, want));
+  const by = new Map(rows.map(r => [r.id, toVenue(r)]));
+  return want.map(id => by.get(id)).filter((v): v is Venue => !!v);
 }
 
 export async function venuePhoto(id: string) {

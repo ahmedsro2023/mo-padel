@@ -1,0 +1,1 @@
+ALTER TABLE "tournaments" ADD COLUMN "extra_venue_ids" uuid[] DEFAULT '{}'::uuid[] NOT NULL;

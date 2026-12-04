@@ -367,6 +367,7 @@ export const en: Dict = {
     quick: "Quick links", find: "Find a tournament", open: "Open matches", titles: "Titles",
   },
   mk: {
+    levelsHint: "Pick one level or several", morePlaces: "Playing at more than one place?", morePlacesHint: "Add the other clubs. Each one shows on the event page and in the WhatsApp message with its map link.",
     basics: "The basics", preview: "How players will see it", untitled: "Your event name", teams: "{n} teams",
     where: "Where and when", who: "Who can join", last: "Anything else", seats: "4 seats",
   },
@@ -435,9 +436,9 @@ export const en: Dict = {
       approved: { title: "Sign-up confirmed or reminder", sub: "A message you send to a player with the WhatsApp button on Requests and the players list." },
       match: { title: "Open match", sub: "The message sent when someone shares an open match." },
     },
-    label: { name: "Name", date: "Date", time: "Time", venue: "Venue", level: "Level", places: "Places", link: "Link", event: "Event", player: "Player", when: "When" },
+    label: { name: "Name", date: "Date", time: "Time", venue: "Venue", map: "Map", level: "Level", places: "Places", link: "Link", event: "Event", player: "Player", when: "When" },
     desc: {
-      name: "Event name, or who is inviting", date: "Day and date", time: "Start time", venue: "Venue", level: "Player level", places: "Places left",
+      name: "Event name, or who is inviting", date: "Day and date", time: "Start time", venue: "Venue", map: "Map link of each place", level: "Player level", places: "Places left",
       link: "The link (added at the end if you leave it out)", event: "Event name", player: "Player name", when: "Day and time",
     },
     sample: { name: "Zayed Cup", date: "Thursday 12 December", time: "7:00 PM", venue: "Zayed Sports Club", level: "3.0–3.9", places: "5", link: "mopadel.app/t/…", event: "Zayed Cup", player: "Ahmed", when: "Thu 7:00 PM" },

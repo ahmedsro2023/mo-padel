@@ -92,6 +92,8 @@ export const tournaments = pgTable("tournaments", {
   /** competition only: shown on the page; players agree to them when signing up */
   rules: text("rules"),
   venueId: uuid("venue_id").references(() => venues.id),
+  /** more places for a big event played across several clubs (the main one stays in venueId) */
+  extraVenueIds: uuid("extra_venue_ids").array().notNull().default(sql`'{}'::uuid[]`),
   /** demo content: shown with an "Example" tag, can't be applied to; hidden when SHOW_EXAMPLES=0 */
   example: boolean("example").notNull().default(false),
   /** what the event is about, shown on its page */

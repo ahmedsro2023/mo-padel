@@ -6,14 +6,14 @@ import type { ReactNode } from "react";
  */
 
 /** One numbered step of a create flow. The steps are a real sequence, so the number carries meaning. */
-export function Step({ n, title, hint, children }: { n: number; title: string; hint?: ReactNode; children: ReactNode }) {
+export function Step({ n, title, hint, aside, children }: { n: number; title: string; hint?: ReactNode; aside?: ReactNode; children: ReactNode }) {
   return (
     <section className="rounded-[24px] border border-white/10 bg-[#0b2150] p-5 md:p-6">
       <header className="mb-4 flex items-start gap-3">
         <span className="num grid size-8 flex-none place-items-center rounded-full bg-neon font-display text-sm font-bold text-ink" dir="ltr">{n}</span>
         <div className="min-w-0 pt-1">
           <h2 className="font-display text-[15px] leading-tight font-bold">{title}</h2>
-          {hint && <p className="mt-1 text-[13px] text-white/60">{hint}</p>}
+          {(hint || aside) && <p className="mt-1 text-[13px] text-white/60">{hint}{aside}</p>}
         </div>
       </header>
       {children}
