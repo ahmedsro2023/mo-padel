@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { isAdmin, updateProfile, type ProfileUpdate } from "@/lib/auth/accounts";
 import { currentPlayer } from "@/lib/auth/current";
 import {
-  deleteOpenMatch, deletePlayer, deleteTournament, updateOpenMatch, updateTournament, type MatchEdit, type TournamentEdit,
+  deleteOpenMatch, deletePlayer, deleteTournament, openMatchById, updateOpenMatch, updateTournament, type MatchEdit, type TournamentEdit,
 } from "@/lib/admin/manage";
 import { findById } from "@/lib/data/tournaments";
 import { filled } from "@/lib/data/types";
@@ -65,8 +65,18 @@ export async function deleteTournamentAction(tournamentId: string) {
   return { ok: true as const };
 }
 
+/** The match's creator, or the admin. */
+async function canEditMatch(id: string) {
+  const me = await currentPlayer();
+  if (!me) return null;
+  const db = await getDb();
+  const m = await openMatchById(db, id);
+  if (!m) return null;
+  return m.createdBy === me.id || (await isAdmin(db, me.id)) ? { db } : null;
+}
+
 export async function adminUpdateMatchAction(id: string, d: MatchEdit) {
-  const a = await admin();
+  const a = await canEditMatch(id);
   if (!a) return forbidden;
   const r = await updateOpenMatch(a.db, id, d);
   revalidatePath("/", "layout");
@@ -74,7 +84,7 @@ export async function adminUpdateMatchAction(id: string, d: MatchEdit) {
 }
 
 export async function adminDeleteMatchAction(id: string) {
-  const a = await admin();
+  const a = await canEditMatch(id);
   if (!a) return forbidden;
   await deleteOpenMatch(a.db, id);
   revalidatePath("/", "layout");

@@ -23,7 +23,7 @@ function CourtLines() {
   );
 }
 
-export function ConsoleNav({ admin, name, club, pending }: { admin: boolean; name: string; club: string; pending: number }) {
+export function ConsoleNav({ name, club, pending }: { name: string; club: string; pending: number }) {
   const t = useT();
   const path = usePathname();
   const sp = useSearchParams();
@@ -36,25 +36,26 @@ export function ConsoleNav({ admin, name, club, pending }: { admin: boolean; nam
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);
 
-  const main: Item[] = [
-    { href: "/org", label: t.con.nav.overview, icon: "grid" },
-    { href: "/org/events", label: t.con.nav.events, icon: "calendar" },
-    { href: "/org/requests", label: t.con.nav.requests, icon: "inbox", badge: pending },
-    { href: "/org/players", label: t.con.nav.players, icon: "users" },
-    { href: "/org/reports", label: t.con.nav.reports, icon: "chart" },
-    { href: "/rankings", label: t.con.nav.rankings, icon: "trophy", external: true },
+  const groups: { label: string; items: Item[] }[] = [
+    { label: t.con.group.run, items: [
+      { href: "/org", label: t.con.nav.overview, icon: "grid" },
+      { href: "/org/events", label: t.con.nav.events, icon: "calendar" },
+      { href: "/org/requests", label: t.con.nav.requests, icon: "inbox", badge: pending },
+      { href: "/org/matches", label: t.con.nav.openMatches, icon: "ball" },
+    ] },
+    { label: t.con.group.people, items: [
+      { href: "/org/players", label: t.con.nav.players, icon: "users" },
+      { href: "/org/rankings", label: t.con.nav.rankings, icon: "trophy" },
+    ] },
+    { label: t.con.group.insights, items: [{ href: "/org/reports", label: t.con.nav.reports, icon: "chart" }] },
+    { label: t.con.group.account, items: [{ href: "/org/settings", label: t.dash.settings, icon: "settings" }] },
   ];
-  const adminItems: Item[] = [
-    { href: "/org/admin?tab=players", label: t.con.nav.accounts, icon: "shield" },
-    { href: "/org/admin?tab=tournaments", label: t.con.nav.allEvents, icon: "list" },
-    { href: "/org/admin?tab=matches", label: t.con.nav.openMatches, icon: "ball" },
-  ];
-  const tab = sp.get("tab") ?? "players";
   const active = (href: string) => {
-    const [p, q] = href.split("?");
-    if (q) return path === p && `tab=${tab}` === q;
-    if (p === "/org") return path === "/org";
-    return path === p || path.startsWith(`${p}/`) || (p === "/org/events" && path.startsWith("/org/t/"));
+    if (href === "/org") return path === "/org";
+    if (href === "/org/events") return path.startsWith("/org/events") || path.startsWith("/org/t/");
+    if (href === "/org/players") return path.startsWith("/org/players") || path.startsWith("/org/admin/players");
+    if (href === "/org/matches") return path.startsWith("/org/matches") || path.startsWith("/org/admin/matches");
+    return path === href || path.startsWith(`${href}/`);
   };
 
   const link = (it: Item) => (
@@ -75,16 +76,16 @@ export function ConsoleNav({ admin, name, club, pending }: { admin: boolean; nam
         <button type="button" onClick={() => setOpen(false)} aria-label={t.con.close} className="grid size-9 place-items-center rounded-full bg-white/10 lg:hidden"><Icon name="x" className="size-5" /></button>
       </div>
       <Link href="/org/new" className="btn btn-neon relative mt-5 w-full"><Icon name="plus" /> {t.dash.newEvent}</Link>
-      <nav aria-label={t.con.menu} className="relative mt-5 flex flex-col gap-1">{main.map(link)}</nav>
-      {admin && (
-        <div className="relative mt-6">
-          <p className="px-3 pb-1.5 text-xs font-bold text-white/50">{t.con.nav.admin}</p>
-          <nav aria-label={t.con.nav.admin} className="flex flex-col gap-1">{adminItems.map(link)}</nav>
-        </div>
-      )}
+      <nav aria-label={t.con.menu} className="relative mt-4 flex flex-col gap-4">
+        {groups.map(g => (
+          <div key={g.label}>
+            <p className="px-3 pb-1 text-xs font-bold text-white/50">{g.label}</p>
+            <div className="flex flex-col gap-1">{g.items.map(link)}</div>
+          </div>
+        ))}
+      </nav>
       <div className="relative mt-auto flex flex-col gap-1 pt-6">
-        {link({ href: "/org/settings", label: t.dash.settings, icon: "settings" })}
-        {link({ href: "/", label: t.con.nav.site, icon: "home" })}
+        {link({ href: "/", label: t.con.nav.site, icon: "home", external: true })}
         <div className="mt-2 flex items-center gap-3 rounded-xl bg-deep/40 px-3 py-2.5">
           <span className="grid size-9 flex-none place-items-center rounded-full bg-neon font-display font-extrabold text-ink">{name.slice(0, 1)}</span>
           <span className="min-w-0 flex-1 leading-tight"><b className="block truncate text-sm">{name}</b><span className="block truncate text-xs text-white/60">{club}</span></span>

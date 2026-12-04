@@ -141,7 +141,7 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; letter-spacin
   font-family: var(--font-orbitron), var(--font-alexandria), var(--font-plex-ar), system-ui, sans-serif;
   letter-spacing: .005em;
 }
-.site .glass, .site .bg-white, .site .bg-white\/70, .site .bg-white\/80, .site .bg-white\/90, .site .bg-white\/95 { color: var(--ink); --muted: #56607e; }
+.site .glass, .site .bg-white, .site .bg-white\/40, .site .bg-white\/50, .site .bg-white\/60, .site .bg-white\/70, .site .bg-white\/80, .site .bg-white\/90, .site .bg-white\/95 { color: var(--ink); --muted: #44506f; }
 .site .glass { background: #fff; border-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 20px 44px -28px rgb(0 0 0 / .6); }
 .site .glass-dark { background: #0b2150; border: 1px solid rgb(255 255 255 / .06); backdrop-filter: none; -webkit-backdrop-filter: none; }
 .site .btn-ink { background: var(--blue); color: #fff; }
@@ -159,9 +159,13 @@ h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; letter-spacin
 .site .text-blue { color: #8fb0ff; }
 .site .bg-ink\/5 { background: rgb(255 255 255 / .07); }
 .site .border-ink\/10, .site .border-ink\/5 { border-color: rgb(255 255 255 / .1); }
-.site :is(.glass, .bg-white, .bg-white\/70, .bg-white\/80, .bg-white\/90, .bg-white\/95) .text-blue { color: var(--blue); }
-.site :is(.glass, .bg-white, .bg-white\/70, .bg-white\/80, .bg-white\/90, .bg-white\/95) .bg-ink\/5 { background: rgb(11 20 48 / .05); }
-.site :is(.glass, .bg-white, .bg-white\/70, .bg-white\/80, .bg-white\/90, .bg-white\/95) :is(.border-ink\/10, .border-ink\/5) { border-color: rgb(11 20 48 / .1); }
-.site .glass.bg-white\/70, .site .bg-white\/70 { background: #fff; }
+.site :is(.glass, .bg-white, .bg-white\/40, .bg-white\/50, .bg-white\/60, .bg-white\/70, .bg-white\/80, .bg-white\/90, .bg-white\/95) .text-blue { color: var(--blue); }
+.site :is(.glass, .bg-white, .bg-white\/40, .bg-white\/50, .bg-white\/60, .bg-white\/70, .bg-white\/80, .bg-white\/90, .bg-white\/95) .bg-ink\/5 { background: rgb(11 20 48 / .05); }
+.site :is(.glass, .bg-white, .bg-white\/40, .bg-white\/50, .bg-white\/60, .bg-white\/70, .bg-white\/80, .bg-white\/90, .bg-white\/95) :is(.border-ink\/10, .border-ink\/5) { border-color: rgb(11 20 48 / .1); }
+.site .glass.bg-white\/70, .site .bg-white\/40, .site .bg-white\/50, .site .bg-white\/60, .site .bg-white\/70 { background: #fff; }
 /* active filter chips: lime on navy */
 .site .border-ink.bg-ink { background: var(--neon); border-color: var(--neon); color: var(--ink); }
+.site .border-ink.bg-ink [class*="text-white"] { color: var(--ink); }
+/* solid ink blocks vanish on navy: lift them, but keep ink inside white cards */
+.site .bg-ink:not(.border-ink) { background: #0b2150; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); }
+.site :is(.glass, .bg-white, .bg-white\/40, .bg-white\/50, .bg-white\/60, .bg-white\/70, .bg-white\/80, .bg-white\/90, .bg-white\/95) .bg-ink:not(.border-ink) { background: var(--ink); box-shadow: none; }

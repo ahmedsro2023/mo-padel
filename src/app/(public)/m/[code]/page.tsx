@@ -10,9 +10,10 @@ import { Container, Icon } from "@/components/ui";
 import { fill } from "@/i18n";
 import { getT } from "@/i18n/server";
 import { currentPlayer } from "@/lib/auth/current";
-import { findMatchByCode, holdDetails } from "@/lib/data/matches";
+import { findMatchByCode, holdDetails, matchTemplate } from "@/lib/data/matches";
 import { partnerSeat } from "@/lib/matches/engine";
 import { SITE } from "@/lib/links/share";
+import { fillTemplate } from "@/lib/links/templates";
 
 type Props = { params: Promise<{ code: string }>; searchParams: Promise<{ seat?: string; new?: string }> };
 
@@ -34,6 +35,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
   const labels = await courtLabels();
   const band = await bandLabel(m);
   const url = `${SITE}/m/${m.code}`;
+  const matchTpl = await matchTemplate(m.code);
   const when = `${fmtDay(m.startsAt, t.locale)} ${fmtTime(m.startsAt, t.locale)}`;
   const hold = sp.seat ? await holdDetails(sp.seat) : null;
   const claim = hold && hold.code === m.code && sp.seat ? { token: sp.seat, byName: hold.byName, expired: hold.expired } : null;
@@ -69,7 +71,7 @@ export default async function MatchPage({ params, searchParams }: Props) {
             me={me ? { name: me.name, rating: me.rating, side: me.side } : null}
             mySeat={m.mySeat} myHold={m.myHold ? { token: m.myHold.token, expiresAt: m.myHold.expiresAt.toISOString() } : null}
             partnerSeatOpen={partnerOpen} open={m.open} seats={m.seats} claim={claim}
-            shareText={fill(t.matches.shareText, { when, venue: m.venue, band, n: m.open, url })}
+            shareText={fillTemplate(matchTpl || t.matches.shareText, { when, venue: m.venue, level: band, places: String(m.open), link: url })}
             holdTextVars={{ when, venue: m.venue }} />
         </aside>
       </Container>

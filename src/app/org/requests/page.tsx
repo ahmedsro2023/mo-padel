@@ -6,6 +6,7 @@ import { RequestCard } from "@/components/org/ManageClient";
 import { fill } from "@/i18n";
 import { getT } from "@/i18n/server";
 import { consoleContext } from "@/lib/console/context";
+import { playerMessage } from "@/lib/links/share";
 import { listRequests, pendingCounts } from "@/lib/data/tournaments";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -31,7 +32,7 @@ export default async function RequestsPage() {
           title={<Link href={`/org/t/${x.id}`} className="hover:text-blue">{x.name}{x.category && <span className="text-blue"> · {x.category}</span>}</Link>}
           action={<span className="text-xs text-muted">{fmtDay(x.startsAt, t.locale)} · {fmtTime(x.startsAt, t.locale)} · {fill(t.dash.pendingN, { n: reqs.length })}</span>}>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {reqs.map(r => <RequestCard key={r.entryId} tournamentId={x.id} request={r} />)}
+            {reqs.map(r => <RequestCard key={r.entryId} tournamentId={x.id} request={r} waText={playerMessage(x, r.player.name, t.locale, t.tpl.approvedText)} />)}
           </div>
         </Panel>
       ))}

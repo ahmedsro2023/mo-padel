@@ -15,6 +15,7 @@ import * as s from "@/lib/db/schema";
 import { writeTournament } from "@/lib/db/uow";
 import { checkSlug, slugify, type SlugCheck } from "@/lib/links/slug";
 import { shortCode } from "@/lib/links/short-code";
+import { cleanTemplates, TEMPLATE_MAX } from "@/lib/links/templates";
 import { createTournamentSchema, suggestFormat } from "@/lib/validation";
 import { eventExtras } from "@/lib/data/event-extras";
 
@@ -261,4 +262,15 @@ export async function copyEventAction(tournamentId: string, category?: { name: s
   });
   revalidatePath("/", "layout");
   redirect(category ? `/org/t/${id}` : `/org/t/${id}/edit`);
+}
+
+/** Save the organizer's WhatsApp message templates. Empty boxes go back to the built-in messages. */
+export async function saveTemplatesAction(input: Record<string, string>): Promise<{ ok: true } | { ok: false; error: "forbidden" | "long" }> {
+  const org = await currentOrganizer();
+  if (!org) return { ok: false, error: "forbidden" };
+  if (Object.values(input).some(v => typeof v === "string" && v.trim().length > TEMPLATE_MAX)) return { ok: false, error: "long" };
+  const db = await getDb();
+  await db.update(s.organizers).set({ messageTemplates: cleanTemplates(input) }).where(eq(s.organizers.playerId, org.player.id));
+  revalidatePath("/", "layout");
+  return { ok: true };
 }

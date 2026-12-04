@@ -6,6 +6,7 @@ import { writeTournament } from "@/lib/db/uow";
 import { RULES_MAX } from "@/content/padel-rules";
 import { ratingSchema } from "@/lib/validation";
 import { eventExtras } from "@/lib/data/event-extras";
+import { SHARE_MESSAGE_MAX } from "@/lib/links/share";
 
 /**
  * Editing and deleting players, tournaments and open matches. Callers check who may do it
@@ -99,8 +100,10 @@ export interface TournamentEdit {
   status: "draft" | "open" | "running" | "closed";
   description: string; endsAt: string; closesAt: string; isPrivate: boolean; courts: string[]; category: string;
   socialEntry: "solo" | "pairs" | "both";
+  /** custom WhatsApp message; empty = default */
+  shareMessage?: string;
 }
-export type TournamentEditError = "name" | "date" | "capacity" | "capacity_low" | "levels" | "venue" | "closes";
+export type TournamentEditError = "name" | "date" | "capacity" | "capacity_low" | "levels" | "venue" | "closes" | "message";
 
 /** Change a tournament's details. The link (slug) never changes, so shared links keep working. */
 export async function updateTournament(db: DB, tournamentId: string, d: TournamentEdit, taken: number):
@@ -121,11 +124,13 @@ export async function updateTournament(db: DB, tournamentId: string, d: Tourname
   if (venue.length < 2) return { ok: false, error: "venue" };
   const { closesBad, ...extras } = eventExtras(d, startsAt);
   if (closesBad) return { ok: false, error: "closes" };
+  const shareMessage = (d.shareMessage ?? "").trim();
+  if (shareMessage.length > SHARE_MESSAGE_MAX) return { ok: false, error: "message" };
 
   await db.update(s.tournaments).set({
     name, startsAt, capacity: d.capacity, venue, venueId: d.venueId,
     ...(social ? {} : { levelMin: lo.data!, levelMax: hi.data!, approvalMode: d.approvalMode, rules: d.rules.trim().slice(0, RULES_MAX) || null }),
-    prize: d.prize.trim().slice(0, 120) || null, status: d.status, ...extras,
+    prize: d.prize.trim().slice(0, 120) || null, status: d.status, shareMessage: shareMessage || null, ...extras,
   }).where(eq(s.tournaments.id, tournamentId));
   return { ok: true };
 }
@@ -149,12 +154,13 @@ export async function deleteOpenMatch(db: DB, id: string) {
   await db.delete(s.openMatches).where(eq(s.openMatches.id, id));
 }
 
-export async function listOpenMatches(db: DB, limit = 100) {
+export async function listOpenMatches(db: DB, limit = 100, createdBy?: string) {
   return db.select({
     id: s.openMatches.id, code: s.openMatches.code, venue: s.openMatches.venue, court: s.openMatches.court,
     startsAt: s.openMatches.startsAt, status: s.openMatches.status, example: s.openMatches.example,
     seats: s.openMatches.seats, by: s.players.name,
   }).from(s.openMatches).leftJoin(s.players, eq(s.players.id, s.openMatches.createdBy))
+    .where(createdBy ? eq(s.openMatches.createdBy, createdBy) : undefined)
     .orderBy(desc(s.openMatches.startsAt)).limit(limit);
 }
 

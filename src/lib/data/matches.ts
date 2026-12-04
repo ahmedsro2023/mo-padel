@@ -82,3 +82,12 @@ export async function holdDetails(token: string) {
   }
   return null;
 }
+
+/** The "open match" WhatsApp template of the organizer who created this match, if they set one. */
+export async function matchTemplate(code: string): Promise<string | null> {
+  const { getDb } = await import("@/lib/db/client");
+  const db = await getDb();
+  const [r] = await db.select({ t: s.organizers.messageTemplates }).from(s.openMatches)
+    .innerJoin(s.organizers, eq(s.organizers.playerId, s.openMatches.createdBy)).where(eq(s.openMatches.code, code));
+  return r?.t?.match?.trim() || null;
+}

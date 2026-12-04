@@ -17,7 +17,7 @@ import { getDb } from "@/lib/db/client";
 import { PHOTOS } from "@/lib/data/photos";
 import { channelsOf, findById, listRequests, listTeams, seriesOf } from "@/lib/data/tournaments";
 import { placesLeft } from "@/lib/data/types";
-import { channelUrl, shareText, shortUrl, tournamentUrl, whatsappShareUrl } from "@/lib/links/share";
+import { channelUrl, playerMessage, shareText, shortUrl, tournamentUrl, whatsappShareUrl } from "@/lib/links/share";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ created?: string }> };
 
@@ -90,7 +90,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
               </div>
             ) : (
               <div className="grid gap-3 md:grid-cols-2">
-                {pending.map(r => <RequestCard key={r.entryId} tournamentId={x.id} request={r} />)}
+                {pending.map(r => <RequestCard key={r.entryId} tournamentId={x.id} request={r} waText={playerMessage(x, r.player.name, t.locale, t.tpl.approvedText)} />)}
               </div>
             )}
             {decided.length > 0 && (

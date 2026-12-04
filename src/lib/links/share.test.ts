@@ -64,4 +64,20 @@ describe("shareText", () => {
     });
     expect(text).toContain("الأماكن كملت");
   });
+
+  const base = {
+    name: "Cup", startsAt: new Date("2026-12-10T19:00:00+02:00"), venue: "Club", levelMin: 3, levelMax: 3.9,
+    capacity: 16, confirmedTeams: 11, slug: "cup-dec",
+  };
+  it("renders a custom message with placeholders", () => {
+    const text = shareText({ ...base, shareMessage: "Join {name} at {venue}, level {level}, {places}\n{link}" }, "en");
+    expect(text).toBe("Join Cup at Club, level 3.0–3.9, 5 places left\nhttps://mopadel.app/t/cup-dec");
+  });
+  it("appends the link when the custom message has none", () => {
+    const text = shareText({ ...base, shareMessage: "Come play {unknown}" }, "en");
+    expect(text).toBe("Come play {unknown}\nhttps://mopadel.app/t/cup-dec");
+  });
+  it("falls back to the default when the custom message is blank", () => {
+    expect(shareText({ ...base, shareMessage: "  " }, "en")).toContain("Sign up here");
+  });
 });

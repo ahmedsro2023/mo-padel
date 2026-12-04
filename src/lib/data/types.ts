@@ -6,6 +6,8 @@ export type TournamentStatus = TournamentRow["status"];
 /** A tournament row plus its main organizer's display name. */
 export interface TournamentRecord extends TournamentRow {
   organizerName: string;
+  /** the main organizer's WhatsApp templates (null = defaults) */
+  organizerTemplates: Record<string, string> | null;
 }
 
 /** What pages need: the record plus the live count of confirmed teams. */

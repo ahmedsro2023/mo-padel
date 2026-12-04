@@ -18,7 +18,7 @@ export default async function OrgLayout({ children }: { children: React.ReactNod
   return (
     <div className="console min-h-dvh bg-[#f1f4fb] lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
       <Suspense>
-        <ConsoleNav admin={admin} name={org.player.name} club={org.organizer.club} pending={pending} />
+        <ConsoleNav name={org.player.name} club={org.organizer.club} pending={pending} />
       </Suspense>
       <div className="min-w-0 pb-16">{children}</div>
     </div>

@@ -1,4 +1,5 @@
 import { cleanSlug } from "./slug";
+import { fillTemplate, TEMPLATE_MAX, TEMPLATE_PLACEHOLDERS, templateOf } from "./templates";
 import { intlLocale, TZ } from "@/lib/region";
 
 export const SITE = "https://mopadel.app";
@@ -31,7 +32,20 @@ export interface ShareInput {
   confirmedPlayers?: number;
   slug: string;
   channel?: string;
+  /** the organizer's own template; see SHARE_PLACEHOLDERS */
+  shareMessage?: string | null;
+  /** the organizer's templates; their announcement is used when the event has no message of its own */
+  organizerTemplates?: Record<string, string> | null;
 }
+
+export const SHARE_PLACEHOLDERS = TEMPLATE_PLACEHOLDERS.announce;
+export const SHARE_MESSAGE_MAX = TEMPLATE_MAX;
+
+/** Fill a message template; the link is always there (appended when the template has no {link}). */
+export const renderShareMessage = fillTemplate;
+
+/** `wa.me` link that opens a chat with this number (E.164, with or without +). */
+export const whatsappToUrl = (phone: string, text: string) => `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
 
 /** The WhatsApp announcement, in the organizer's language. The link goes last so WhatsApp builds the preview from it. */
 export function shareText(t: ShareInput, locale = "ar"): string {
@@ -39,6 +53,15 @@ export function shareText(t: ShareInput, locale = "ar"): string {
   const left = social ? Math.max(0, t.capacity * 2 - (t.confirmedPlayers ?? 0)) : Math.max(0, t.capacity - t.confirmedTeams);
   const url = t.channel ? channelUrl(t.slug, t.channel) : tournamentUrl(t.slug);
   const range = `${r1(t.levelMin)}–${r1(t.levelMax)}`;
+  const custom = t.shareMessage?.trim() || templateOf(t.organizerTemplates, "announce");
+  if (custom) {
+    const en = locale === "en";
+    const places = left === 0 ? (en ? "Full, join the waitlist" : "الأماكن كملت، سجّل في قايمة الانتظار") : en ? `${left} places left` : `فاضل ${left} أماكن`;
+    return renderShareMessage(custom, {
+      name: t.name, date: fmtDay(t.startsAt, locale), time: fmtTime(t.startsAt, locale), venue: t.venue,
+      level: social ? (en ? "any level" : "أي مستوى") : range, places, link: url,
+    });
+  }
   if (locale === "en") {
     const places = left === 0 ? "Full, join the waitlist" : `${left} places left`;
     return [
@@ -59,4 +82,14 @@ export function shareText(t: ShareInput, locale = "ar"): string {
     "سجّل من هنا 👇",
     url,
   ].join("\n");
+}
+
+/** The "you're confirmed / reminder" message for one player, from the organizer's template or the default. */
+export function playerMessage(
+  x: { name: string; startsAt: Date; venue: string; slug: string; organizerTemplates?: Record<string, string> | null },
+  player: string, locale: string, fallback: string,
+): string {
+  return fillTemplate(templateOf(x.organizerTemplates, "approved") ?? fallback, {
+    player, event: x.name, date: fmtDay(x.startsAt, locale), time: fmtTime(x.startsAt, locale), venue: x.venue, link: tournamentUrl(x.slug),
+  });
 }

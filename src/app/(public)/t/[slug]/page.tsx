@@ -26,6 +26,7 @@ import { EventTags } from "@/components/StatusPill";
 import { placesLeft, type TournamentView } from "@/lib/data/types";
 import { levelGroup } from "@/lib/levels";
 import { inviteUrl, shareText, tournamentUrl } from "@/lib/links/share";
+import { templateOf } from "@/lib/links/templates";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ via?: string }> };
 
@@ -167,7 +168,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
           )}
 
           {status && me && (
-            <StatusCard status={status} tournament={{ id: x.id, name: x.name }} meName={me.name}
+            <StatusCard status={status} tournament={{ id: x.id, name: x.name, inviteTemplate: templateOf(x.organizerTemplates, "invite") }} meName={me.name}
               inviteUrl={status.inviteToken ? inviteUrl(x.slug, status.inviteToken) : null} canWithdraw={x.status === "open"} />
           )}
 
@@ -237,9 +238,9 @@ export default async function TournamentPage({ params, searchParams }: Props) {
 
         <aside className="md:sticky md:top-24">
           <TournamentActions
-            tournament={{ id: x.id, name: x.name, levelMin: x.levelMin, levelMax: x.levelMax, teamCap: x.teamCap, playType: x.playType, rules, socialEntry: x.socialEntry }}
+            tournament={{ id: x.id, name: x.name, levelMin: x.levelMin, levelMax: x.levelMax, teamCap: x.teamCap, playType: x.playType, rules, socialEntry: x.socialEntry, inviteTemplate: templateOf(x.organizerTemplates, "invite") }}
             me={me ? { name: me.name, rating: me.rating, side: me.side } : null}
-            canApply={x.status === "open" && !x.example && !closed} applied={!!status && status.entryStatus !== "rejected"}
+            canApply={x.status === "open" && !closed} example={x.example} applied={!!status && status.entryStatus !== "rejected"}
             placesLeft={left} url={url} text={text} channelKey={via} />
         </aside>
       </Container>

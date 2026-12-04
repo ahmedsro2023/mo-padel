@@ -14,6 +14,7 @@ import { LevelPicker, SidePicker } from "./pickers";
 import { Sheet, Steps } from "./Sheet";
 import { Icon, Ltr } from "./ui";
 import { RulesAgree } from "./RulesAgree";
+import { fillTemplate } from "@/lib/links/templates";
 import { PHONE_FLAG, PHONE_PLACEHOLDER } from "@/lib/region";
 
 export interface SheetTournament {
@@ -23,6 +24,8 @@ export interface SheetTournament {
   socialEntry?: "solo" | "pairs" | "both";
   /** competition rules the player must agree to (null = none) */
   rules: string | null;
+  /** the organizer's own partner-invite message (null = default) */
+  inviteTemplate?: string | null;
 }
 type Step = "auth" | "mode" | "review" | "done";
 type Mode = ApplyDraft["mode"];
@@ -206,7 +209,7 @@ export function ApplySheet({ open, onClose, me: initialMe, tournament, channelKe
   }
 
   if (step === "done" && me) {
-    const text = inviteUrl ? fill(t.apply.inviteText, { name: me.name, t: tournament.name, url: inviteUrl }) : "";
+    const text = inviteUrl ? fillTemplate(tournament.inviteTemplate || t.apply.inviteText, { name: me.name, event: tournament.name, link: inviteUrl }) : "";
     body = (
       <div>
         <div className="text-center">

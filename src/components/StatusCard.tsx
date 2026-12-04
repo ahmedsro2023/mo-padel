@@ -1,5 +1,6 @@
 "use client";
 
+import { fillTemplate } from "@/lib/links/templates";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { withdrawAction } from "@/app/actions/apply";
@@ -13,7 +14,7 @@ type Step = { state: "done" | "now" | "todo" | "bad"; title: string; sub: string
 
 export function StatusCard({ status: s, tournament, meName, inviteUrl, canWithdraw }: {
   status: MyStatus;
-  tournament: { id: string; name: string };
+  tournament: { id: string; name: string; inviteTemplate?: string | null };
   meName: string;
   inviteUrl: string | null;
   canWithdraw: boolean;
@@ -77,7 +78,7 @@ export function StatusCard({ status: s, tournament, meName, inviteUrl, canWithdr
 
       {inviteUrl && (
         <div className="mt-4 flex gap-2">
-          <a href={whatsappShareUrl(fill(t.apply.inviteText, { name: meName, t: tournament.name, url: inviteUrl }))}
+          <a href={whatsappShareUrl(fillTemplate(tournament.inviteTemplate || t.apply.inviteText, { name: meName, event: tournament.name, link: inviteUrl }))}
             target="_blank" rel="noopener" className="btn btn-neon btn-sm flex-1"><Icon name="wa" /> {t.apply.sendInvite}</a>
           <button type="button" onClick={copy} className="btn btn-ghost btn-sm" aria-label={t.share.copy}>
             <Icon name={copied ? "check" : "copy"} />

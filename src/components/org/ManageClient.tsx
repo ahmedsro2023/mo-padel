@@ -6,12 +6,13 @@ import { addChannel, decideAction } from "@/app/actions/org";
 import { fill } from "@/i18n";
 import { useT } from "@/i18n/client";
 import type { RequestView } from "@/lib/data/tournaments";
+import { whatsappToUrl } from "@/lib/links/share";
 import { Field } from "../auth/LoginFlow";
 import { Icon, Ltr } from "../ui";
 
 const r1 = (n: number) => n.toFixed(1);
 
-export function RequestCard({ tournamentId, request: r }: { tournamentId: string; request: RequestView }) {
+export function RequestCard({ tournamentId, request: r, waText }: { tournamentId: string; request: RequestView; waText?: string }) {
   const t = useT();
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -45,6 +46,9 @@ export function RequestCard({ tournamentId, request: r }: { tournamentId: string
         </div>
       )}
       <div className="mt-3 flex gap-2">
+        {waText && r.player.phone && (
+          <a href={whatsappToUrl(r.player.phone, waText)} target="_blank" rel="noopener" aria-label={t.tpl.send} title={t.tpl.send} className="btn btn-ghost btn-sm"><Icon name="wa" /></a>
+        )}
         <button type="button" disabled={pending} onClick={() => act(false)} className="btn btn-ghost btn-sm flex-1"><Icon name="x" /> {t.org.reject}</button>
         <button type="button" disabled={pending} onClick={() => act(true)} className="btn btn-ink btn-sm flex-[2]"><Icon name="check" /> {t.org.approve}</button>
       </div>

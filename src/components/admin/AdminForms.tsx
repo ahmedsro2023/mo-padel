@@ -10,6 +10,9 @@ import { adminResetAction } from "@/app/actions/auth";
 import { Field } from "@/components/auth/LoginFlow";
 import { fill, type Dict } from "@/i18n";
 import { useT } from "@/i18n/client";
+import { ShareMessageField } from "@/components/org/ShareMessageField";
+import { fmtDay, fmtTime, SITE } from "@/lib/links/share";
+import { TEMPLATE_PLACEHOLDERS } from "@/lib/links/templates";
 import { UTC_OFFSET } from "@/lib/region";
 
 const input = "min-w-0 flex-1 bg-transparent py-3 outline-none";
@@ -115,7 +118,7 @@ export function PlayerEditForm({ p }: { p: { id: string; name: string; side: Sid
         </section>
         {!p.organizer && (
           <section className="glass rounded-[26px] p-5">
-            <DeleteButton confirmText={fill(t.admin.confirmPlayer, { name: p.name })} run={() => adminDeletePlayerAction(p.id)} then="/org/admin" />
+            <DeleteButton confirmText={fill(t.admin.confirmPlayer, { name: p.name })} run={() => adminDeletePlayerAction(p.id)} then="/org/players?tab=accounts" />
           </section>
         )}
       </div>
@@ -129,7 +132,7 @@ export interface TournamentFormData {
   approvalMode: "auto" | "manual"; prize: string; rules: string; status: "draft" | "open" | "running" | "closed";
   social: boolean; back: string;
   description: string; endTime: string; closeDate: string; closeTime: string; isPrivate: boolean; courts: string;
-  category: string; socialEntry: "solo" | "pairs" | "both";
+  category: string; socialEntry: "solo" | "pairs" | "both"; shareMessage: string;
 }
 
 export function TournamentEditForm({ d }: { d: TournamentFormData }) {
@@ -139,6 +142,7 @@ export function TournamentEditForm({ d }: { d: TournamentFormData }) {
   const set = <K extends keyof TournamentFormData>(k: K, v: TournamentFormData[K]) => setF(x => ({ ...x, [k]: v }));
   const [msg, setMsg] = useState<Msg>(null);
   const [pending, start] = useTransition();
+  const when = new Date(`${f.date}T${f.time || "00:00"}:00${UTC_OFFSET}`);
   const places = d.venueId && !d.venues.some(v => v.id === d.venueId) ? [{ id: d.venueId, name: d.venueName }, ...d.venues] : d.venues;
 
   return (
@@ -157,7 +161,7 @@ export function TournamentEditForm({ d }: { d: TournamentFormData }) {
             courts: f.courts.split(/[,،\n]/).map(c => c.trim()).filter(Boolean),
           });
           if (r.ok) { setMsg({ ok: true, text: t.admin.saved }); router.refresh(); return; }
-          setMsg({ ok: false, text: r.error === "forbidden" ? t.admin.forbidden : r.error === "closes" ? t.ev.err.closes : t.admin.err[r.error] });
+          setMsg({ ok: false, text: r.error === "forbidden" ? t.admin.forbidden : r.error === "closes" ? t.ev.err.closes : r.error === "message" ? t.shareMsg.err : t.admin.err[r.error] });
         });
       }}>
         <Label htmlFor="at-name">{t.admin.name}</Label>
@@ -232,6 +236,11 @@ export function TournamentEditForm({ d }: { d: TournamentFormData }) {
               className="mt-3 w-full rounded-[18px] border-[1.5px] border-ink/10 bg-white p-3.5 text-sm outline-none focus:border-blue" />
           </>
         )}
+        <ShareMessageField title={t.shareMsg.title} sub={t.shareMsg.hint} value={f.shareMessage} onChange={v => set("shareMessage", v)}
+          keys={d.social ? TEMPLATE_PLACEHOLDERS.announce.filter(k => k !== "level") : TEMPLATE_PLACEHOLDERS.announce} sample={{
+            name: f.name || "…", date: fmtDay(when, t.locale), time: fmtTime(when, t.locale), venue: f.venueName || "…",
+            level: `${Number(f.levelMin).toFixed(1)}–${Number(f.levelMax).toFixed(1)}`, places: "…", link: `${SITE}/t/…`,
+          }} />
         <p className="mt-4 text-sm font-semibold">{t.admin.status}</p>
         <Choice value={f.status} onChange={v => set("status", v)}
           options={[["draft", t.ev.draftTag], ["open", t.admin.statuses.open], ["running", t.admin.statuses.running], ["closed", t.admin.statuses.closed]]} />
@@ -298,7 +307,7 @@ export function MatchEditForm({ d }: { d: MatchFormData }) {
         <button disabled={pending} className="btn btn-neon mt-5 w-full disabled:opacity-50">{pending ? "…" : t.admin.save}</button>
       </form>
       <section className="glass rounded-[26px] p-5">
-        <DeleteButton confirmText={t.admin.confirmMatch} run={() => adminDeleteMatchAction(d.id)} then="/org/admin?tab=matches" />
+        <DeleteButton confirmText={t.admin.confirmMatch} run={() => adminDeleteMatchAction(d.id)} then="/org/matches" />
       </section>
     </div>
   );
@@ -309,5 +318,5 @@ export function RowDelete({ kind, id, name }: { kind: "player" | "tournament" | 
   const t = useT();
   const text = kind === "player" ? fill(t.admin.confirmPlayer, { name }) : kind === "tournament" ? fill(t.admin.confirmTournament, { name }) : t.admin.confirmMatch;
   const run = () => (kind === "player" ? adminDeletePlayerAction(id) : kind === "tournament" ? deleteTournamentAction(id) : adminDeleteMatchAction(id));
-  return <DeleteButton confirmText={text} run={run} then={`/org/admin?tab=${kind === "player" ? "players" : kind === "tournament" ? "tournaments" : "matches"}`} />;
+  return <DeleteButton confirmText={text} run={run} then={kind === "player" ? "/org/players?tab=accounts" : kind === "tournament" ? "/org/events?all=1" : "/org/matches"} />;
 }

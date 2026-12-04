@@ -27,7 +27,7 @@ export default async function AdminPlayerPage({ params }: { params: Promise<{ id
   return (
     <main>
       <Container className="mt-4">
-        <Link href="/org/admin" className="inline-flex items-center gap-1 text-sm font-semibold text-muted"><Icon name="chevron" className="size-4 ltr:rotate-180" /> {t.admin.back}</Link>
+        <Link href="/org/players?tab=accounts" className="inline-flex items-center gap-1 text-sm font-semibold text-muted"><Icon name="chevron" className="size-4 ltr:rotate-180" /> {t.admin.back}</Link>
         <h1 className="mt-3 mb-5 text-3xl font-extrabold">{t.admin.playerTitle}</h1>
         <PlayerEditForm p={{
           id: p.id, name: p.name, side: p.side, rating: p.rating, phone: p.phone ? displayPhone(p.phone) : "",

@@ -16,12 +16,13 @@ const players = sql<number>`(${s.tournaments.offlineTeams} * 2 + (select count(*
 async function selectViews(where?: ReturnType<typeof and>, order: "start" | "created" = "start"): Promise<TournamentView[]> {
   const db = await getDb();
   const rows = await db
-    .select({ t: s.tournaments, organizerName: sql<string>`coalesce(${s.players.name}, '')`, confirmedTeams: confirmed, confirmedPlayers: players })
+    .select({ t: s.tournaments, organizerName: sql<string>`coalesce(${s.players.name}, '')`, organizerTemplates: s.organizers.messageTemplates, confirmedTeams: confirmed, confirmedPlayers: players })
     .from(s.tournaments)
     .leftJoin(s.players, eq(s.players.id, s.tournaments.organizerId))
+    .leftJoin(s.organizers, eq(s.organizers.playerId, s.tournaments.organizerId))
     .where(where)
     .orderBy(order === "start" ? asc(s.tournaments.startsAt) : desc(s.tournaments.createdAt));
-  return rows.map(r => ({ ...r.t, organizerName: r.organizerName, confirmedTeams: r.confirmedTeams, confirmedPlayers: r.confirmedPlayers }));
+  return rows.map(r => ({ ...r.t, organizerName: r.organizerName, organizerTemplates: r.organizerTemplates, confirmedTeams: r.confirmedTeams, confirmedPlayers: r.confirmedPlayers }));
 }
 
 export interface ListFilter {
@@ -84,7 +85,7 @@ export async function listTeams(tournamentId: string): Promise<TeamView[]> {
 export interface RequestView {
   entryId: string;
   status: "pending" | "approved" | "rejected";
-  player: { name: string; rating: number; side: "right" | "left" | "both" };
+  player: { name: string; rating: number; side: "right" | "left" | "both"; phone: string | null };
   partner: { name: string; rating: number } | null;
   /** tournaments this player applied to before */
   history: number;
@@ -111,7 +112,7 @@ export async function listRequests(tournamentId: string): Promise<RequestView[]>
       const partner = pe?.p ?? null;
       return {
         entryId: e.id, status: e.status as RequestView["status"],
-        player: { name: p.name, rating: p.rating, side: p.side },
+        player: { name: p.name, rating: p.rating, side: p.side, phone: p.phone },
         partner: partner ? { name: partner.name, rating: partner.rating } : null,
         history: histOf.get(p.id) ?? 0,
         warnings: applicationWarnings(p, partner, at),

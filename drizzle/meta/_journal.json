@@ -57,6 +57,13 @@
       "when": 1796401605494,
       "tag": "0007_tournament_draw",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796407160300,
+      "tag": "0008_share_message",
+      "breakpoints": true
     }
   ]
 }

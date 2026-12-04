@@ -3,11 +3,11 @@ import type { TournamentStatus } from "@/lib/data/types";
 
 /** Server-only: reads the visitor's language. */
 const PILL: Record<TournamentStatus, string> = {
-  draft: "bg-ink/5 text-muted",
+  draft: "bg-[#e8ecf6] text-[#44506f]",
   pending_review: "bg-warn-bg text-warn",
   open: "bg-ok-bg text-ok",
-  running: "bg-[#e6ecff] text-blue",
-  closed: "bg-ink/5 text-muted",
+  running: "bg-[#e6ecff] text-[#1f3fd0]",
+  closed: "bg-[#e8ecf6] text-[#44506f]",
 };
 
 export async function StatusPill({ status, full, onDark }: { status: TournamentStatus; full?: boolean; onDark?: boolean }) {

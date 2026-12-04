@@ -198,7 +198,7 @@ function applyPair(s: Store, t: ApplyTournament, me: Player, input: ApplyInput, 
   return { ok: true, registrationId: reg.id, inviteToken: null, warnings: applicationWarnings(me, partner, t) };
 }
 
-export type InviteError = "invalid" | "used" | "expired" | "self" | "already_applied" | "not_open" | "captain_left" | "rules_not_agreed";
+export type InviteError = "invalid" | "used" | "expired" | "self" | "already_applied" | "not_open" | "captain_left" | "rules_not_agreed" | "full";
 
 export function inviteDetails(s: Store, inviteToken: string) {
   const inv = s.invites.get(inviteToken);
@@ -218,7 +218,7 @@ export function acceptInvite(s: Store, playerId: string, inviteToken: string, ag
   const t = s.tournaments.get(inv.tournamentId)!;
   if (t.status !== "open" || signupClosed(t, s.now())) return { ok: false, error: "not_open" };
   if (activeEntry(s, t.id, playerId)) return { ok: false, error: "already_applied" };
-  if (t.playType === "social" && socialPlayers(s, t.id) + 1 > t.capacity * 2) return { ok: false, error: "not_open" };
+  if (t.playType === "social" && socialPlayers(s, t.id) + 1 > t.capacity * 2) return { ok: false, error: "full" };
   if (hasRules(t) && !agreedRules) return { ok: false, error: "rules_not_agreed" };
   const reg = s.registrations.get(inv.registrationId)!;
   const captainEntry = activeEntry(s, t.id, inv.createdBy);

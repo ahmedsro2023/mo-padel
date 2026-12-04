@@ -129,8 +129,11 @@ export function MatchActions(p: Props) {
             <button type="button" onClick={() => setConfirmLeave(true)} className="text-center text-sm text-muted underline">{t.matches.leave}</button>
           )}
         </>
-      ) : p.open > 0 && !p.example && !(p.claim && !p.claim.expired) && (
-        <button type="button" disabled={pending} onClick={findSeat} className="btn btn-neon w-full">{pending ? "…" : t.matches.findSeat}</button>
+      ) : p.open > 0 && !(p.claim && !p.claim.expired) && (
+        <>
+          <button type="button" disabled={pending || !!p.example} onClick={findSeat} className="btn btn-neon w-full">{pending ? "…" : t.matches.findSeat}</button>
+          {p.example && <p className="text-center text-xs font-semibold text-muted">{t.example.match}</p>}
+        </>
       )}
 
       <a href={whatsappShareUrl(p.shareText)} target="_blank" rel="noopener" className="btn btn-ghost w-full"><Icon name="wa" /> {t.matches.share}</a>

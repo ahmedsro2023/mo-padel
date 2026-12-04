@@ -38,10 +38,10 @@ export default async function EditTournamentPage({ params }: { params: Promise<{
           id: x.id, name: x.name, ...dubaiDateTime(x.startsAt), venueId: x.venueId, venueName: x.venue,
           venues: venues.map(v => ({ id: v.id, name: v.name })), capacity: x.capacity, levelMin: x.levelMin, levelMax: x.levelMax,
           approvalMode: x.approvalMode, prize: x.prize ?? "", rules: x.rules ?? "", status, social: x.playType === "social",
-          back: admin && x.organizerId !== me.id ? "/org/admin?tab=tournaments" : "/org",
+          back: admin && x.organizerId !== me.id ? "/org/events?all=1" : "/org",
           description: x.description ?? "", endTime: x.endsAt ? dubaiDateTime(x.endsAt).time : "",
           closeDate: close?.date ?? "", closeTime: close?.time ?? "18:00", isPrivate: x.isPrivate, courts: x.courts.join(", "),
-          category: x.category ?? "", socialEntry: x.socialEntry,
+          category: x.category ?? "", socialEntry: x.socialEntry, shareMessage: x.shareMessage ?? "",
         }} />
       </Container>
     </main>

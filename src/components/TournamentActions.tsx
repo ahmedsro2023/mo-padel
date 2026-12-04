@@ -13,10 +13,11 @@ import { Icon, Ltr } from "./ui";
  * The sign-up entry point: a sticky card on desktop, a bottom bar on phones.
  * The sheet stays mounted after applying, so its "done" step survives the page refresh.
  */
-export function TournamentActions({ tournament, me, canApply, applied, placesLeft, url, text, channelKey }: {
+export function TournamentActions({ tournament, me, canApply, example, applied, placesLeft, url, text, channelKey }: {
   tournament: SheetTournament;
   me: ProfileDraft | null;
   canApply: boolean;
+  example?: boolean;
   applied: boolean;
   placesLeft: number;
   url: string;
@@ -26,7 +27,8 @@ export function TournamentActions({ tournament, me, canApply, applied, placesLef
   const t = useT();
   const [open, setOpen] = useState(false);
   const label = me ? fill(t.apply.ctaAs, { name: me.name.split(" ")[0]! }) : t.apply.cta;
-  const showApply = canApply && !applied;
+  const showApply = canApply && !applied && !example;
+  const showExample = !!example && !applied;
 
   return (
     <>
@@ -34,6 +36,12 @@ export function TournamentActions({ tournament, me, canApply, applied, placesLef
       <div className="glass hidden rounded-[26px] p-5 md:block">
         <p className="text-sm text-muted"><b className="num font-display text-3xl text-ink" dir="ltr">{placesLeft}</b> {t.t.placesLeft}</p>
         {showApply && <button type="button" onClick={() => setOpen(true)} className="btn btn-neon mt-4 w-full">{label}</button>}
+        {showExample && (
+          <>
+            <button type="button" disabled className="btn btn-neon mt-4 w-full">{label}</button>
+            <p className="mt-2 text-xs font-semibold text-muted">{t.example.tournament}</p>
+          </>
+        )}
         <div className="mt-3 flex gap-2">
           <a href={whatsappShareUrl(text)} target="_blank" rel="noopener" className="btn btn-ghost btn-sm flex-1"><Icon name="wa" /> {t.share.whatsapp}</a>
           <ShareActions variant="icons" url={url} text={text} title={tournament.name} copyOnly />
@@ -50,13 +58,15 @@ export function TournamentActions({ tournament, me, canApply, applied, placesLef
           </div>
           {showApply ? (
             <button type="button" onClick={() => setOpen(true)} className="btn btn-neon min-w-0 flex-1 truncate">{label}</button>
+          ) : showExample ? (
+            <button type="button" disabled title={t.example.tournament} className="btn btn-neon min-w-0 flex-1 truncate">{label}</button>
           ) : (
             <a href={whatsappShareUrl(text)} target="_blank" rel="noopener" className="btn btn-neon flex-1"><Icon name="wa" /> {t.share.whatsapp}</a>
           )}
         </div>
       </div>
 
-      {canApply && (
+      {canApply && !example && (
         <ApplySheet open={open} onClose={() => setOpen(false)} me={me} tournament={tournament} channelKey={channelKey} />
       )}
     </>

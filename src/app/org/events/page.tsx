@@ -18,13 +18,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 type Kind = "all" | "social" | "competition" | "league";
-type Props = { searchParams: Promise<{ tab?: string; kind?: string; q?: string; ex?: string }> };
+type Props = { searchParams: Promise<{ tab?: string; kind?: string; q?: string; ex?: string; all?: string }> };
 
 /** Every event in one table: filter by stage and type, search by name or place. */
 export default async function EventsPage({ searchParams }: Props) {
   const t = await getT();
   const sp = await searchParams;
-  const { tours, admin, examples, hasExamples } = await consoleContext("/org/events", sp.ex);
+  const { org, tours: scoped, admin, examples, hasExamples } = await consoleContext("/org/events", sp.ex);
+  const all = admin && sp.all === "1";
+  const tours = admin && !all ? scoped.filter(x => x.organizerId === org.player.id) : scoped;
   const now = new Date();
   const tab = (["all", ...STAGES] as const).includes(sp.tab as Stage) ? (sp.tab as Stage | "all") : "all";
   const kind: Kind = (["social", "competition", "league"] as const).includes(sp.kind as never) ? (sp.kind as Kind) : "all";
@@ -38,8 +40,8 @@ export default async function EventsPage({ searchParams }: Props) {
     .sort((a, b) => (tab === "past" ? +b.startsAt - +a.startsAt : +a.startsAt - +b.startsAt));
   const pend = await pendingCounts(list.map(x => x.id));
   const qs = (over: Record<string, string>) => {
-    const p = new URLSearchParams({ ...(tab !== "all" && { tab }), ...(kind !== "all" && { kind }), ...(q && { q }), ...(sp.ex && { ex: sp.ex }), ...over });
-    for (const [k, v] of [...p]) if (v === "all") p.delete(k);
+    const p = new URLSearchParams({ ...(tab !== "all" && { tab }), ...(kind !== "all" && { kind }), ...(q && { q }), ...(sp.ex && { ex: sp.ex }), ...(all && { all: "1" }), ...over });
+    for (const [k, v] of [...p]) if (v === "all" || v === "") p.delete(k);
     return `/org/events${p.size ? `?${p}` : ""}`;
   };
   const chip = "flex-none rounded-lg px-3 py-1.5 text-[13px] font-semibold aria-[current=page]:bg-white aria-[current=page]:shadow-sm";
@@ -48,6 +50,13 @@ export default async function EventsPage({ searchParams }: Props) {
     <main className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 px-4 py-6 md:px-8">
       <PageHead title={t.con.nav.events} sub={t.con.eventsSub}
         actions={<>
+          {admin && (
+            <div className="flex rounded-xl bg-ink/[.06] p-1">
+              {([[false, t.con.mine], [true, t.con.allOrganizers]] as const).map(([v, label]) => (
+                <Link key={label} href={qs({ all: v ? "1" : "" })} aria-current={v === all} className="rounded-lg px-3 py-1.5 text-[13px] font-semibold aria-[current=true]:bg-white aria-[current=true]:shadow-sm">{label}</Link>
+              ))}
+            </div>
+          )}
           {hasExamples && <ScopeSwitch examples={examples} path={qs({})} real={t.con.real} withEx={t.con.withExamples} />}
           <Link href="/org/new" className="btn btn-neon btn-sm"><Icon name="plus" /> {t.dash.newEvent}</Link>
         </>} />
@@ -71,6 +80,7 @@ export default async function EventsPage({ searchParams }: Props) {
           {tab !== "all" && <input type="hidden" name="tab" value={tab} />}
           {kind !== "all" && <input type="hidden" name="kind" value={kind} />}
           {sp.ex && <input type="hidden" name="ex" value={sp.ex} />}
+          {all && <input type="hidden" name="all" value="1" />}
           <Icon name="search" className="size-4 text-muted" />
           <input name="q" defaultValue={sp.q} placeholder={t.con.searchEvents} aria-label={t.con.searchEvents} className="min-w-0 flex-1 bg-transparent py-2.5 text-sm outline-none" />
         </form>

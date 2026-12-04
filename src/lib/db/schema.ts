@@ -59,6 +59,8 @@ export const organizers = pgTable("organizers", {
   approvedAt: timestamp("approved_at", { withTimezone: true }),
   /** can reset any player's password */
   isAdmin: boolean("is_admin").notNull().default(false),
+  /** this organizer's WhatsApp message templates (lib/links/templates); null = built-in defaults */
+  messageTemplates: jsonb("message_templates").$type<Record<string, string>>(),
   createdAt: createdAt(),
 });
 
@@ -109,6 +111,8 @@ export const tournaments = pgTable("tournaments", {
   /** draw settings (lib/engine/draw DrawOptions) and when the organizer published it */
   drawConfig: jsonb("draw_config").$type<Record<string, unknown>>(),
   drawPublishedAt: timestamp("draw_published_at", { withTimezone: true }),
+  /** organizer's own WhatsApp announcement; placeholders {name} {date} {time} {venue} {level} {places} {link} */
+  shareMessage: text("share_message"),
   createdAt: createdAt(),
 }, t => [index("tournaments_status_starts_idx").on(t.status, t.startsAt), index("tournaments_series_idx").on(t.seriesId)]);
 

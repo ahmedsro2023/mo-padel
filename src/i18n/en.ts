@@ -91,7 +91,7 @@ export const en: Dict = {
     partnerSolo: "We'll find you one", allGood: "All good. Your level is in range.", submit: "Sign me up",
     doneTitle: "You applied to {name}", doneSub: "You'll get a WhatsApp message as soon as the organizer decides.",
     inviteLabel: "Send this link to your partner", sendInvite: "Send to your partner on WhatsApp",
-    inviteText: "{name} invited you to play together in {t} 🎾\nConfirm here 👇\n{url}", ok: "Done", back: "Back",
+    inviteText: "{name} invited you to play together in {event} 🎾\nConfirm here 👇\n{link}", ok: "Done", back: "Back",
     warn: {
       out_of_range: "Your level is {r} and the tournament is {range}. You can still apply and the organizer decides.",
       partner_out_of_range: "Your partner's level is outside the range. The organizer decides.",
@@ -130,7 +130,7 @@ export const en: Dict = {
       invalid: "This link doesn't work", used: "This link was already used", expired: "This link has expired",
       self: "This is your own invite link. Send it to your partner", already_applied: "You're already signed up for this tournament",
       not_open: "Sign-up is closed for this tournament", captain_left: "Your friend withdrew from the tournament", login: "Log in first",
-      rules_not_agreed: "Tick \"I agree to the rules\" first",
+      rules_not_agreed: "Tick \"I agree to the rules\" first", full: "This event is full",
     },
   },
   site: {
@@ -280,6 +280,18 @@ export const en: Dict = {
   con: {
     menu: "Menu", close: "Close menu",
     nav: { overview: "Overview", events: "Events", requests: "Requests", players: "Players", reports: "Reports", rankings: "Rankings", admin: "Admin", accounts: "Accounts", allEvents: "All events", openMatches: "Open matches", site: "View the site" },
+    group: { run: "Run", people: "People", insights: "Insights", account: "Account" },
+    mine: "Mine", allOrganizers: "All organizers", matchesTitle: "Open matches", matchesSub: "Quick-play matches created on the site. Edit or delete the ones you created.",
+    matchesSubAdmin: "Every open match on the site. Edit or delete any of them.", rankingsSub: "Player ranking from the results entered at all events on the site.",
+    accountsSub: "Player and organizer accounts on the site: edit details or delete an account.", tabAll: "All players",
+    set: {
+      title: "Settings", sub: "Your account, WhatsApp messages and admin tools.", tabAccount: "Account", tabMessages: "Messages", tabExamples: "Examples", tabAdmin: "Admin tools",
+    },
+    msg: {
+      title: "WhatsApp message", intro: "Every event comes with a ready message to send in groups. You can write your own message per event; it is built from the words in curly brackets below.",
+      howTitle: "Words you can use", linkNote: "The link is always included. If you leave out {link} it is added at the end.",
+      whereTitle: "Where do I change the message?", where: "Open any event and choose Edit. The WhatsApp message box has a live preview and a button to go back to the default.", goEvents: "Go to events",
+    },
     morning: "Good morning", afternoon: "Good afternoon", evening: "Good evening", hello: "{greet}, {name}",
     scopeAll: "All organizers", real: "Real data", withExamples: "With examples",
     examplesNote: "Numbers include the example events. Switch to Real data once your own events are running.",
@@ -401,6 +413,30 @@ export const en: Dict = {
     private: "Your number and email are never shown on your public profile.", back: "Back to my profile", plays: "Plays {side}",
     notFound: "This player doesn't exist",
   },
+  shareMsg: {
+    title: "WhatsApp message", hint: "Write your own message for this event. Tap a word to insert it into the message.", preview: "Preview", useDefault: "Use default message",
+    ph: "Leave empty to use the default message", tooLong: "The message is over {n} characters", count: "{n} / {max}",
+    err: "The message must be under 1000 characters",
+  },
+  tpl: {
+    title: "Message templates", intro: "Write your WhatsApp messages once and they are used for all your events. Leave a box empty to use the built-in message. An event with its own message uses that one first.",
+    save: "Save templates", saved: "Saved", reset: "Reset to default", hint: "Tap a word to insert it into the message.", preview: "Preview", usingDefault: "Using the built-in message",
+    count: "{n} / {max}", tooLong: "Over {n} characters", err: "Check the messages (under 1000 characters each)", forbidden: "Log in as an organizer first",
+    keys: {
+      announce: { title: "Event announcement", sub: "The message you send to groups when sign-up opens." },
+      invite: { title: "Partner invite", sub: "What a player sends to their partner to confirm." },
+      approved: { title: "Sign-up confirmed or reminder", sub: "A message you send to a player with the WhatsApp button on Requests and the players list." },
+      match: { title: "Open match", sub: "The message sent when someone shares an open match." },
+    },
+    label: { name: "Name", date: "Date", time: "Time", venue: "Venue", level: "Level", places: "Places", link: "Link", event: "Event", player: "Player", when: "When" },
+    desc: {
+      name: "Event name, or who is inviting", date: "Day and date", time: "Start time", venue: "Venue", level: "Player level", places: "Places left",
+      link: "The link (added at the end if you leave it out)", event: "Event name", player: "Player name", when: "Day and time",
+    },
+    sample: { name: "Zayed Cup", date: "Thursday 12 December", time: "7:00 PM", venue: "Zayed Sports Club", level: "3.0–3.9", places: "5", link: "mopadel.app/t/…", event: "Zayed Cup", player: "Ahmed", when: "Thu 7:00 PM" },
+    approvedText: "Hi {player} 👋\nYou're confirmed for {event} ✅\n{date} at {time} · {venue}\nEvent details 👇\n{link}",
+    send: "Send on WhatsApp", noPhone: "No mobile number for this player",
+  },
   admin: {
     resetTitle: "Reset a player's password", resetSub: "For players who forgot their password or joined before passwords. They get a temporary one.",
     phone: "Player's mobile number", reset: "Make a new password", done: "New password for {name}: {temp}",
@@ -467,7 +503,7 @@ export const en: Dict = {
     clash: "Your usual side is taken, so you'll play {side}.", confirmJoin: "Confirm I'm playing", joined: "You're in this match",
     holdTitle: "Hold the seat next to you for a friend", holdSub: "It stays held for 30 minutes. If your friend doesn't confirm, anyone can take it.",
     hold: "Hold it for a friend", holdSend: "Send them the link on WhatsApp", holdText: "{name} is holding a seat for you in a padel match 🎾\n{when} · {venue}\nConfirm before the hold ends 👇\n{url}",
-    holdUntil: "Held until {time}", leave: "Leave the match", share: "Share the match", shareText: "We need players for a padel match 🎾\n{when} · {venue}\nLevel {band} · {n} spots open\nJoin here 👇\n{url}",
+    holdUntil: "Held until {time}", leave: "Leave the match", share: "Share the match", shareText: "We need players for a padel match 🎾\n{when} · {venue}\nLevel {level} · {places} spots open\nJoin here 👇\n{link}",
     claimTitle: "{name} is holding a seat for you", claimSub: "You'll play next to them. Just confirm with your number.", claim: "Confirm my seat",
     empty: "No open matches right now", emptySub: "Create one and send it to your group; people join from the link.", none: "Nothing here",
     newTitle: "New match", venue: "Club", venuePh: "e.g. Padel Hub", courtLabel: "Court", courtPh: "e.g. 2",
