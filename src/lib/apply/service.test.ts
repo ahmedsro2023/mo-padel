@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { acceptInvite, apply, decide, myStatus, upsertProfile, withdraw } from "./service";
+import { acceptInvite, apply, decide, invitePartner, myStatus, upsertProfile, withdraw } from "./service";
 import { applicationWarnings } from "./rules";
 import { createStore, type ApplyTournament, type Store } from "./store";
 
@@ -260,5 +260,59 @@ describe("play types", () => {
   it("competition without rules needs no agreement", () => {
     const a = player("+971500000001", "A", 3.4);
     expect(apply(s, a.id, { tournamentId: "t1", mode: "solo" }).ok).toBe(true);
+  });
+});
+
+describe("sign-up gaps", () => {
+  it("a solo competitor can invite a partner and they become a team", () => {
+    const a = player("+971500000001", "A", 3.4), b = player("+971500000002", "B", 3.5, "left");
+    apply(s, a.id, { tournamentId: "t1", mode: "solo" });
+    const inv = invitePartner(s, a.id, "t1");
+    expect(inv.ok).toBe(true);
+    if (!inv.ok) return;
+    expect(acceptInvite(s, b.id, inv.inviteToken).ok).toBe(true);
+    expect(myStatus(s, a.id, "t1")).toMatchObject({ mode: "team", partner: { id: b.id }, team: { status: "in" } });
+  });
+
+  it("asking twice returns the same open link, and a player with a partner gets none", () => {
+    const a = player("+971500000001", "A", 3.4), b = player("+971500000002", "B", 3.5, "left");
+    apply(s, a.id, { tournamentId: "t1", mode: "solo" });
+    const x = invitePartner(s, a.id, "t1"), y = invitePartner(s, a.id, "t1");
+    expect(x).toEqual(y);
+    if (x.ok) acceptInvite(s, b.id, x.inviteToken);
+    expect(invitePartner(s, a.id, "t1")).toEqual({ ok: false, error: "has_partner" });
+  });
+
+  it("the partner left behind after a withdrawal can invite someone new", () => {
+    const a = player("+971500000001", "A", 3.4), b = player("+971500000002", "B", 3.5, "left"), c = player("+971500000003", "C", 3.3, "left");
+    apply(s, a.id, { tournamentId: "t1", mode: "phone", partnerPhone: b.phone! });
+    withdraw(s, a.id, "t1");
+    const inv = invitePartner(s, b.id, "t1");
+    expect(inv.ok).toBe(true);
+    if (inv.ok) expect(acceptInvite(s, c.id, inv.inviteToken).ok).toBe(true);
+    expect(myStatus(s, b.id, "t1")?.partner?.id).toBe(c.id);
+  });
+
+  it("a rejected player can't sign up again", () => {
+    const a = player("+971500000001", "A", 3.4);
+    apply(s, a.id, { tournamentId: "t1", mode: "solo" });
+    decide(s, "org", myStatus(s, a.id, "t1")!.entryId, false);
+    expect(apply(s, a.id, { tournamentId: "t1", mode: "solo" })).toEqual({ ok: false, error: "rejected" });
+  });
+
+  it("an invite opened after the captain withdrew says the captain left", () => {
+    const a = player("+971500000001", "A", 3.4), b = player("+971500000002", "B", 3.5, "left");
+    const r = apply(s, a.id, { tournamentId: "t1", mode: "invite" });
+    withdraw(s, a.id, "t1");
+    expect(r.ok && acceptInvite(s, b.id, r.inviteToken!)).toEqual({ ok: false, error: "captain_left" });
+  });
+
+  it("manual approval: a captain the organizer approved stays approved when the partner joins", () => {
+    s.tournaments.get("t1")!.approvalMode = "manual";
+    const a = player("+971500000001", "A", 3.4), b = player("+971500000002", "B", 3.5, "left");
+    const r = apply(s, a.id, { tournamentId: "t1", mode: "invite" });
+    decide(s, "org", myStatus(s, a.id, "t1")!.entryId, true);
+    acceptInvite(s, b.id, r.ok ? r.inviteToken! : "");
+    expect(myStatus(s, a.id, "t1")?.entryStatus).toBe("approved");
   });
 });

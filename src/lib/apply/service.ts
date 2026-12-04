@@ -95,7 +95,8 @@ function removeTeamOf(s: Store, reg: Registration) {
   s.teams.delete(team.id);
   log(s, reg.tournamentId, null, "team.split", { teamId: team.id });
   if (team.status !== "in") return;
-  const next = [...s.teams.values()].find(t => t.tournamentId === reg.tournamentId && t.status === "waitlist");
+  const next = [...s.teams.values()].filter(t => t.tournamentId === reg.tournamentId && t.status === "waitlist")
+    .sort((a, b) => +a.createdAt - +b.createdAt)[0];
   if (next) {
     next.status = "in";
     log(s, reg.tournamentId, null, "waitlist.promoted", { teamId: next.id });
@@ -106,7 +107,7 @@ function removeTeamOf(s: Store, reg: Registration) {
 function sendPartnerToPool(s: Store, reg: Registration, leavingPlayerId: string) {
   const partner = entriesOf(s, reg.id).find(e => e.playerId !== leavingPlayerId && ACTIVE.includes(e.status));
   removeTeamOf(s, reg);
-  for (const inv of s.invites.values()) if (inv.registrationId === reg.id && !inv.usedAt) inv.usedAt = s.now();
+  // open invites stay as they are: whoever opens one later is told the captain left
   if (!partner) return;
   const pool = newRegistration(s, reg.tournamentId, "single", partner.playerId, null, !!reg.agreedRulesAt);
   partner.registrationId = pool.id;
@@ -120,7 +121,7 @@ export type ApplyInput =
 
 export type ApplyError =
   | "not_open" | "already_applied" | "partner_is_self" | "partner_profile_required" | "partner_already_applied" | "no_player"
-  | "social_solo_only" | "social_pairs_only" | "full" | "rules_not_agreed" | "closed";
+  | "social_solo_only" | "social_pairs_only" | "full" | "rules_not_agreed" | "closed" | "rejected";
 
 export const hasRules = (t: { playType: "social" | "competition"; rules: string | null }) =>
   t.playType === "competition" && !!t.rules?.trim();
@@ -144,6 +145,8 @@ export function apply(s: Store, playerId: string, input: ApplyInput): ApplyResul
   if (!t || t.status !== "open") return { ok: false, error: "not_open" };
   if (signupClosed(t, s.now())) return { ok: false, error: "closed" };
   if (activeEntry(s, t.id, me.id)) return { ok: false, error: "already_applied" };
+  // the organizer said no: don't let the same player straight back in
+  if ([...s.entries.values()].some(e => e.tournamentId === t.id && e.playerId === me.id && e.status === "rejected")) return { ok: false, error: "rejected" };
 
   if (t.playType === "social") {
     // no rules, no levels, no approvals: everyone is in at once (capacity counts teams = 2 players each)
@@ -228,7 +231,7 @@ export function acceptInvite(s: Store, playerId: string, inviteToken: string, ag
   const captain = s.players.get(inv.createdBy)!;
   const social = t.playType === "social";
   newEntry(s, reg, me.id, social || autoApproves(t, me, captain));
-  if (!social && captainEntry.status === "approved" && !autoApproves(t, captain, me)) {
+  if (!social && t.approvalMode === "auto" && captainEntry.status === "approved" && !autoApproves(t, captain, me)) {
     // the pair is over the cap: hold the captain for the organizer too
     captainEntry.status = "pending";
     captainEntry.decidedAt = null;
@@ -237,6 +240,25 @@ export function acceptInvite(s: Store, playerId: string, inviteToken: string, ag
   log(s, t.id, me.id, "invite.accepted", { registrationId: reg.id });
   reconcile(s, reg);
   return { ok: true, tournamentId: t.id };
+}
+
+/** A player in a competition with no partner (signed up solo, or their partner left) gets a fresh invite link. */
+export function invitePartner(s: Store, playerId: string, tournamentId: string): { ok: true; inviteToken: string } | { ok: false; error: "not_applied" | "locked" | "has_partner" } {
+  const t = s.tournaments.get(tournamentId);
+  const e = activeEntry(s, tournamentId, playerId);
+  if (!t || !e) return { ok: false, error: "not_applied" };
+  if (t.status !== "open" || signupClosed(t, s.now()) || t.playType === "social") return { ok: false, error: "locked" };
+  const reg = s.registrations.get(e.registrationId)!;
+  if (entriesOf(s, reg.id).some(x => x.playerId !== playerId && ACTIVE.includes(x.status))) return { ok: false, error: "has_partner" };
+  const open = [...s.invites.values()].find(i => i.registrationId === reg.id && i.createdBy === playerId && !i.usedAt && i.expiresAt > s.now());
+  if (open) return { ok: true, inviteToken: open.token };
+  reg.type = "team";
+  const inviteToken = token();
+  s.invites.set(inviteToken, {
+    id: s.id(), token: inviteToken, kind: "partner", tournamentId, createdBy: playerId, registrationId: reg.id, expiresAt: t.startsAt, usedAt: null,
+  });
+  log(s, tournamentId, playerId, "invite.created", { registrationId: reg.id });
+  return { ok: true, inviteToken };
 }
 
 export function withdraw(s: Store, playerId: string, tournamentId: string): { ok: true } | { ok: false; error: "not_applied" | "locked" } {
@@ -280,6 +302,7 @@ export interface MyStatus {
 export function myStatus(s: Store, playerId: string, tournamentId: string): MyStatus | null {
   const mine = [...s.entries.values()]
     .filter(e => e.tournamentId === tournamentId && e.playerId === playerId && e.status !== "withdrawn")
+    .sort((a, b) => +a.createdAt - +b.createdAt)
     .at(-1);
   if (!mine) return null;
   const t = s.tournaments.get(tournamentId)!;

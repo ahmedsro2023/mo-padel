@@ -3,7 +3,7 @@
 import { fillTemplate } from "@/lib/links/templates";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { withdrawAction } from "@/app/actions/apply";
+import { invitePartnerAction, withdrawAction } from "@/app/actions/apply";
 import { fill } from "@/i18n";
 import { useT } from "@/i18n/client";
 import type { MyStatus } from "@/lib/apply/service";
@@ -12,7 +12,7 @@ import { Icon } from "./ui";
 
 type Step = { state: "done" | "now" | "todo" | "bad"; title: string; sub: string };
 
-export function StatusCard({ status: s, tournament, meName, inviteUrl, canWithdraw }: {
+export function StatusCard({ status: s, tournament, meName, inviteUrl: givenInvite, canWithdraw }: {
   status: MyStatus;
   tournament: { id: string; name: string; inviteTemplate?: string | null };
   meName: string;
@@ -24,6 +24,16 @@ export function StatusCard({ status: s, tournament, meName, inviteUrl, canWithdr
   const [confirm, setConfirm] = useState(false);
   const [pending, start] = useTransition();
   const [copied, setCopied] = useState(false);
+  const [newInvite, setNewInvite] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const inviteUrl = givenInvite ?? newInvite;
+  // no partner yet (signed up solo, or the partner left): let them invite one
+  const canInvite = canWithdraw && s.playType !== "social" && !s.partner && s.entryStatus !== "rejected" && !inviteUrl;
+  const askInvite = () => start(async () => {
+    setErr(null);
+    const r = await invitePartnerAction(tournament.id);
+    if (r.ok) setNewInvite(r.inviteUrl); else setErr(t.my.actionErr);
+  });
 
   const steps: Step[] = [{ state: "done", title: t.my.applied, sub: tournament.name }];
   if (s.playType === "social") {
@@ -86,12 +96,25 @@ export function StatusCard({ status: s, tournament, meName, inviteUrl, canWithdr
         </div>
       )}
 
+      {canInvite && (
+        <div className="mt-4 rounded-2xl bg-blue/[.07] p-3.5">
+          <p className="text-sm">{t.my.inviteHint}</p>
+          <button type="button" disabled={pending} onClick={askInvite} className="btn btn-neon btn-sm mt-3 w-full disabled:opacity-60"><Icon name="wa" /> {t.my.invitePartner}</button>
+        </div>
+      )}
+      {err && <p role="alert" className="mt-3 text-sm font-semibold text-[#c42a43]">{err}</p>}
+
       {canWithdraw && s.entryStatus !== "rejected" && (confirm ? (
         <div className="mt-4 rounded-2xl bg-warn-bg p-3.5 text-sm text-[#6b3d00]">
           <p>{t.my.withdrawConfirm}</p>
           <div className="mt-3 flex gap-2">
             <button type="button" disabled={pending} className="btn btn-ink btn-sm flex-1"
-              onClick={() => start(async () => { await withdrawAction(tournament.id); setConfirm(false); router.refresh(); })}>
+              onClick={() => start(async () => {
+                const r = await withdrawAction(tournament.id);
+                setConfirm(false);
+                if (r && !r.ok) setErr(r.error === "locked" ? t.my.withdrawLocked : t.my.actionErr);
+                router.refresh();
+              })}>
               {t.my.withdrawYes}
             </button>
             <button type="button" className="btn btn-ghost btn-sm flex-1" onClick={() => setConfirm(false)}>{t.my.cancel}</button>

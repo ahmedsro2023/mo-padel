@@ -36,6 +36,7 @@ export function TournamentActions({ tournament, me, canApply, example, applied, 
       <div className="glass hidden rounded-[26px] p-5 md:block">
         <p className="text-sm text-muted"><b className="num font-display text-3xl text-ink" dir="ltr">{placesLeft}</b> {t.t.placesLeft}</p>
         {showApply && <button type="button" onClick={() => setOpen(true)} className="btn btn-neon mt-4 w-full">{label}</button>}
+        {showApply && placesLeft <= 0 && tournament.playType !== "social" && <p className="mt-2 text-xs font-semibold text-muted">{t.apply.waitlistNote}</p>}
         {showExample && (
           <>
             <button type="button" disabled className="btn btn-neon mt-4 w-full">{label}</button>

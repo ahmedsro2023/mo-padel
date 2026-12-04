@@ -241,7 +241,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
           <TournamentActions
             tournament={{ id: x.id, name: x.name, levelMin: x.levelMin, levelMax: x.levelMax, teamCap: x.teamCap, playType: x.playType, rules, socialEntry: x.socialEntry, inviteTemplate: templateOf(x.organizerTemplates, "invite") }}
             me={me ? { name: me.name, rating: me.rating, side: me.side } : null}
-            canApply={x.status === "open" && !closed} example={x.example} applied={!!status && status.entryStatus !== "rejected"}
+            canApply={x.status === "open" && !closed} example={x.example} applied={!!status}
             placesLeft={left} url={url} text={text} channelKey={via} />
         </aside>
       </Container>

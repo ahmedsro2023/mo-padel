@@ -3,7 +3,7 @@
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { applicationWarnings, type Warning } from "@/lib/apply/rules";
-import { acceptInvite, apply, withdraw, type ApplyError, type InviteError } from "@/lib/apply/service";
+import { acceptInvite, apply, withdraw, type ApplyError, type InviteError, invitePartner } from "@/lib/apply/service";
 import { currentPlayer } from "@/lib/auth/current";
 import { getDb } from "@/lib/db/client";
 import { playerByPhone } from "@/lib/db/repo";
@@ -90,6 +90,19 @@ export async function submitApply(d: ApplyDraft): Promise<SubmitResult> {
   revalidatePath(`/t/${t.slug}`);
   revalidatePath("/me");
   return { ok: true, inviteUrl: r.inviteToken ? inviteUrl(t.slug, r.inviteToken) : null };
+}
+
+/** A competitor without a partner asks for a fresh invite link. */
+export async function invitePartnerAction(tournamentId: string): Promise<{ ok: true; inviteUrl: string } | { ok: false; error: string }> {
+  const me = await currentPlayer();
+  if (!me) return { ok: false, error: "login" };
+  const t = await tournamentRow(tournamentId);
+  if (!t || t.example) return { ok: false, error: "locked" };
+  const r = await writeTournament(t.id, { players: [me.id] }, st => invitePartner(st, me.id, t.id));
+  if (!r) return { ok: false, error: "locked" };
+  if (!r.ok) return r;
+  revalidatePath(`/t/${t.slug}`);
+  return { ok: true, inviteUrl: inviteUrl(t.slug, r.inviteToken) };
 }
 
 export async function withdrawAction(tournamentId: string) {

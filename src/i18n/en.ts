@@ -81,6 +81,7 @@ export const en: Dict = {
     },
   },
   apply: {
+    waitlistNote: "All places are taken. New teams join the waitlist and move up when a place opens.",
     cta: "Sign up for this tournament", ctaAs: "Sign up as {name}", modeTitle: "How are you playing?",
     modeInvite: "With my partner, I'll send a link", modeInviteSub: "They confirm in one tap, you don't type their details",
     modePhone: "With my partner, I'll type their number", modePhoneSub: "If you want to register them yourself now",
@@ -99,7 +100,7 @@ export const en: Dict = {
       side_clash: "You both play the same side. The organizer may swap you.",
     },
     err: {
-      not_open: "Sign-up is closed for this tournament", already_applied: "You're already signed up for this tournament",
+      not_open: "Sign-up is closed for this tournament", already_applied: "You're already signed up for this tournament", rejected: "The organizer declined your sign-up for this tournament",
       partner_is_self: "That's your own number. Enter your partner's", partner_profile_required: "Add your partner's details",
       partner_already_applied: "Your partner is already signed up for this tournament", no_player: "Log in first", login: "Log in first",
       full: "This tournament is full", social_solo_only: "In this social event everyone signs up alone. Teams are mixed on the day", social_pairs_only: "This social event is for pairs. Sign up with your partner", closed: "Sign-up for this event has closed",
@@ -108,6 +109,8 @@ export const en: Dict = {
     },
   },
   my: {
+    invitePartner: "Invite a partner on WhatsApp", inviteHint: "You don't have a partner yet. Send a friend a link and they join your team.",
+    actionErr: "That didn't work. Refresh the page and try again", withdrawLocked: "Sign-up is closed, so you can't withdraw here. Contact the organizer",
     title: "Your status", applied: "You applied",
     waitingPartner: "Waiting for your partner to confirm", waitingPartnerSub: "Send them the invite link if you haven't",
     partnerOk: "{name} is with you", partnerOkSub: "Your partner is on the application",

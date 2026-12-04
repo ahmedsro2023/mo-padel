@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { createStore, type Store } from "@/lib/apply/store";
 import type { MatchStore, OpenMatch } from "@/lib/matches/service";
 import { getDb, type DB } from "./client";
@@ -42,9 +42,9 @@ async function loadTournament(q: DB, tournamentId: string, lock: boolean, player
   const st = createStore({ tournaments: t ? [R.toApplyTournament(t)] : [] });
   if (!t) return st;
   const [regs, ents, tms, invs] = await Promise.all([
-    q.select().from(s.registrations).where(eq(s.registrations.tournamentId, tournamentId)),
-    q.select().from(s.entries).where(eq(s.entries.tournamentId, tournamentId)),
-    q.select().from(s.teams).where(eq(s.teams.tournamentId, tournamentId)),
+    q.select().from(s.registrations).where(eq(s.registrations.tournamentId, tournamentId)).orderBy(asc(s.registrations.createdAt)),
+    q.select().from(s.entries).where(eq(s.entries.tournamentId, tournamentId)).orderBy(asc(s.entries.createdAt)),
+    q.select().from(s.teams).where(eq(s.teams.tournamentId, tournamentId)).orderBy(asc(s.teams.createdAt)),
     q.select().from(s.invites).where(and(eq(s.invites.tournamentId, tournamentId), eq(s.invites.kind, "partner"))),
   ]);
   for (const r of regs) st.registrations.set(r.id, R.toRegistration(r));
