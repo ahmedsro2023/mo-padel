@@ -1,3 +1,4 @@
+import { rulesFor } from "@/content/padel-rules";
 import type { Metadata } from "next";
 import { filled, spotsText } from "@/components/spots";
 import Image from "next/image";
@@ -14,7 +15,7 @@ import { getT } from "@/i18n/server";
 import { myStatus } from "@/lib/apply/service";
 import { currentPlayer } from "@/lib/auth/current";
 import { readTournament } from "@/lib/db/uow";
-import { PHOTOS } from "@/lib/data/photos";
+import { coverOf, PHOTOS } from "@/lib/data/photos";
 import { findBySlug, listTeams, seriesOf } from "@/lib/data/tournaments";
 import { isAdmin } from "@/lib/auth/accounts";
 import { signupClosed } from "@/lib/apply/service";
@@ -53,7 +54,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     ...(x.isPrivate ? { robots: { index: false } } : {}),
     alternates: { canonical: `/t/${x.slug}` },
-    openGraph: { title: x.name, description, url: `/t/${x.slug}`, type: "website", locale: t.locale === "ar" ? "ar_AE" : "en_AE", images: x.coverUrl ? [x.coverUrl] : [] },
+    openGraph: { title: x.name, description, url: `/t/${x.slug}`, type: "website", locale: t.locale === "ar" ? "ar_AE" : "en_AE", images: x.coverUrl ? [coverOf(x.coverUrl)] : [] },
   };
 }
 
@@ -68,7 +69,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
   const live = (await hasLive(await getDb(), [x.id])).has(x.id);
   const draw = (await publishedDraws(await getDb(), [x.id])).has(x.id);
   const social = x.playType === "social";
-  const rules = !social && x.rules?.trim() ? x.rules.trim() : null;
+  const rules = social ? null : rulesFor(x.rules, t.locale);
   const f = filled(x);
   const status = me ? await readTournament(x.id, { players: [me.id] }, st => myStatus(st, me.id, x.id)) : null;
   const left = placesLeft(x);
@@ -91,7 +92,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
     <main>
       {/* cover */}
       <section className="relative -mt-[72px] overflow-hidden pt-[72px] text-white">
-        <Image src={x.coverUrl ?? PHOTOS.rackets} alt="" fill priority sizes="100vw" className="object-cover" />
+        <Image src={coverOf(x.coverUrl)} alt="" fill priority sizes="100vw" className="object-cover" />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(10_26_92/0.35)_0%,rgb(22_56_232/0.7)_55%,rgb(10_26_92/0.95)_100%)]" />
         <Container className="relative pt-4 pb-10 md:pb-14">
           <div className="flex items-center justify-between">
@@ -101,7 +102,7 @@ export default async function TournamentPage({ params, searchParams }: Props) {
             <ShareActions url={url} text={text} dark />
           </div>
           <div className="mt-10 md:mt-16">
-            <div className="flex flex-wrap gap-1.5"><StatusPill status={x.status} full={left === 0} onDark /><EventTags x={x} onDark />{x.example && <ExampleTag onDark />}</div>
+            <div className="flex flex-wrap gap-1.5">{!x.example && <StatusPill status={x.status} full={left === 0} onDark />}<EventTags x={x} onDark />{x.example && <ExampleTag onDark />}</div>
             <h1 className="mt-3 max-w-3xl text-4xl leading-tight font-extrabold md:text-6xl">{x.name}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-white/85">
               <span className="flex items-center gap-1.5"><Icon name="calendar" className="size-4" />{fmtDay(x.startsAt, t.locale)} · <Ltr>{fmtTime(x.startsAt, t.locale)}</Ltr>

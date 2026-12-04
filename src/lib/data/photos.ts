@@ -21,8 +21,8 @@ export const PHOTOS = {
   racketBall: u("photo-1657704358775-ed705c7388d2"),
   /** Rackets and balls on a blue court — unsplash.com/photos/Cj35lHL4atY */
   blueCourt: u("photo-1646649853703-7645147474ba"),
-  /** Woman on a blue court — unsplash.com/photos/qBXveRormj0 */
-  player: u("photo-1767128890954-20ce481be8f0"),
+  /** Sign-up page and the social example: Mo Padel's own players (the old stock close-up was retired) */
+  player: "/photos/social-celebration.webp",
   /** Mo Padel's own community nights on outdoor courts in Dubai (public/photos) */
   community: "/photos/community-night.webp",
   celebration: "/photos/social-celebration.webp",
@@ -32,3 +32,8 @@ export const PHOTOS = {
 
 /** Covers organizers can pick when they don't upload their own. */
 export const COVER_CHOICES = [PHOTOS.community, PHOTOS.celebration, PHOTOS.mixedPair, PHOTOS.indoor, PHOTOS.hitting, PHOTOS.overhead, PHOTOS.rackets, PHOTOS.blueCourt, PHOTOS.racketCourt];
+
+/** Stock photos taken off the site; events saved with one show a real community photo instead. */
+const RETIRED = ["photo-1767128890954-20ce481be8f0"];
+export const coverOf = (url: string | null | undefined): string =>
+  !url ? PHOTOS.rackets : RETIRED.some(id => url.includes(id)) ? PHOTOS.community : url;

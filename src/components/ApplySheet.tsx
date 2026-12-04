@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { rulesFor } from "@/content/padel-rules";
 import { useState, useTransition, type ReactNode } from "react";
 import { lookupPartner, previewApply, submitApply, type ApplyDraft } from "@/app/actions/apply";
 import type { ProfileDraft } from "@/app/actions/auth";
@@ -200,7 +201,7 @@ export function ApplySheet({ open, onClose, me: initialMe, tournament, channelKe
             </p>
           ))}
         </div>
-        {tournament.rules && <RulesAgree rules={tournament.rules} checked={agreed} onChange={v => { setAgreed(v); setError(null); }} />}
+        {tournament.rules && <RulesAgree rules={rulesFor(tournament.rules, t.locale) ?? tournament.rules} checked={agreed} onChange={v => { setAgreed(v); setError(null); }} />}
         {err}
         <Primary type="button" pending={pending} disabled={!!tournament.rules && !agreed} onClick={submit}>{t.apply.submit}</Primary>
         {!social && <button type="button" onClick={() => go("mode")} className="btn btn-ghost btn-sm mt-2 w-full">{t.apply.back}</button>}

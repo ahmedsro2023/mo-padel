@@ -14,7 +14,7 @@ import { getT } from "@/i18n/server";
 import { isAdmin } from "@/lib/auth/accounts";
 import { currentOrganizer } from "@/lib/auth/current";
 import { getDb } from "@/lib/db/client";
-import { PHOTOS } from "@/lib/data/photos";
+import { coverOf, PHOTOS } from "@/lib/data/photos";
 import { channelsOf, findById, listRequests, listTeams, seriesOf } from "@/lib/data/tournaments";
 import { placesLeft } from "@/lib/data/types";
 import { channelUrl, playerMessage, shareText, shortUrl, tournamentUrl, whatsappShareUrl } from "@/lib/links/share";
@@ -52,7 +52,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
         <div className="flex min-w-0 flex-col gap-6">
           {/* link ready */}
           <section className="relative overflow-hidden rounded-[32px] text-white">
-            <Image src={x.coverUrl ?? PHOTOS.rackets} alt="" fill priority sizes="(min-width: 1024px) 60vw, 100vw" className="object-cover" />
+            <Image src={coverOf(x.coverUrl)} alt="" fill priority sizes="(min-width: 1024px) 60vw, 100vw" className="object-cover" />
             <div className="absolute inset-0 bg-[linear-gradient(160deg,rgb(22_56_232/0.75),rgb(10_26_92/0.97))]" />
             <div className="relative p-6 md:p-8">
               <div className="flex items-center justify-between gap-2">

@@ -22,7 +22,7 @@ export const en: Dict = {
   format: { league: "League, then semi-finals", knockout: "Knockout", groups_knockout: "Groups, then knockout" },
   matchFormat: { oneSet: "One set to 6", bo3: "Best of 3 sets" },
   share: {
-    copy: "Copy link", copied: "Link copied", whatsapp: "Send on WhatsApp", share: "Share tournament",
+    copy: "Copy link", copied: "Link copied", whatsapp: "Share with friends on WhatsApp", share: "Share tournament",
     copyFallback: "Select the link and copy it",
   },
   signup: {

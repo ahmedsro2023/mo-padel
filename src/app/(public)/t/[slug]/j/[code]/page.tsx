@@ -1,3 +1,4 @@
+import { rulesFor } from "@/content/padel-rules";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -12,7 +13,7 @@ import * as schema from "@/lib/db/schema";
 import { readTournament } from "@/lib/db/uow";
 import { activeEntry, inviteDetails } from "@/lib/apply/service";
 import { currentPlayer } from "@/lib/auth/current";
-import { PHOTOS } from "@/lib/data/photos";
+import { coverOf, PHOTOS } from "@/lib/data/photos";
 import { findBySlug } from "@/lib/data/tournaments";
 
 type Props = { params: Promise<{ slug: string; code: string }> };
@@ -54,7 +55,7 @@ export default async function InvitePage({ params }: Props) {
     <main>
       <Container className="mt-4 max-w-xl">
         <section className="relative overflow-hidden rounded-[32px] text-white">
-          <Image src={x.coverUrl ?? PHOTOS.rackets} alt="" fill priority sizes="600px" className="object-cover" />
+          <Image src={coverOf(x.coverUrl)} alt="" fill priority sizes="600px" className="object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-deep via-blue/70 to-blue/30" />
           <div className="relative px-6 pt-24 pb-6">
             <h1 className="text-3xl leading-tight font-extrabold">{fill(t.invite.title, { name: cap.name })}</h1>
@@ -72,7 +73,7 @@ export default async function InvitePage({ params }: Props) {
             <Icon name="check" /> {fill(t.invite.youPlay, { side: mySide })}
           </p>
           <p className="text-sm text-muted">{t.invite.noTyping}</p>
-          <InviteAccept token={code} slug={x.slug} loggedIn={!!me} blocked={blocked} rules={x.playType === "competition" && x.rules?.trim() ? x.rules : null} />
+          <InviteAccept token={code} slug={x.slug} loggedIn={!!me} blocked={blocked} rules={x.playType === "competition" ? rulesFor(x.rules, t.locale) : null} />
         </div>
       </Container>
     </main>

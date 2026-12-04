@@ -21,7 +21,7 @@ export const ar = {
   format: { league: "دوري ثم نصف نهائي", knockout: "خروج المغلوب", groups_knockout: "مجموعات ثم خروج المغلوب" },
   matchFormat: { oneSet: "ست واحد لـ 6", bo3: "أحسن من 3 ستات" },
   share: {
-    copy: "انسخ اللينك", copied: "اتنسخ اللينك", whatsapp: "ابعت على واتساب", share: "شارك البطولة",
+    copy: "انسخ اللينك", copied: "اتنسخ اللينك", whatsapp: "شارك مع أصحابك على واتساب", share: "شارك البطولة",
     copyFallback: "علّم على اللينك وانسخه",
   },
   signup: {

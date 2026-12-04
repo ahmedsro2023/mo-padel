@@ -25,3 +25,10 @@ export const RULES_MAX = 4000;
 
 /** The standard rules in the page language (English for anything else). */
 export const defaultRules = (locale: string) => DEFAULT_RULES[locale] ?? DEFAULT_RULES.en;
+
+/** Stored rules that are just a default (in any language) follow the reader's language; custom rules stay as written. */
+export const rulesFor = (stored: string | null | undefined, locale: string) => {
+  const r = stored?.trim();
+  if (!r) return null;
+  return Object.values(DEFAULT_RULES).some(d => d.trim() === r) ? defaultRules(locale) : r;
+};
