@@ -50,7 +50,7 @@ export async function signUp(db: DB, input: SignUpInput): Promise<{ ok: true; pl
 }
 
 /** Log in with the mobile number or the email. The same answer for "no such account" and "wrong password". */
-export async function logIn(db: DB, identifier: string, password: string): Promise<{ ok: true; playerId: string; organizer: boolean } | { ok: false; error: "wrong" | "no_password" }> {
+export async function logIn(db: DB, identifier: string, password: string): Promise<{ ok: true; playerId: string; organizer: boolean; player: typeof s.players.$inferSelect } | { ok: false; error: "wrong" | "no_password" }> {
   const id = identifier.trim();
   let row: typeof s.players.$inferSelect | undefined;
   if (id.includes("@")) [row] = await db.select().from(s.players).where(eq(s.players.email, normEmail(id)));
@@ -61,7 +61,7 @@ export async function logIn(db: DB, identifier: string, password: string): Promi
   if (row && !row.passwordHash && row.claimedAt) return { ok: false, error: "no_password" };
   if (!row || !(await verifyPassword(password, row.passwordHash))) return { ok: false, error: "wrong" };
   const [org] = await db.select({ id: s.organizers.playerId }).from(s.organizers).where(eq(s.organizers.playerId, row.id));
-  return { ok: true, playerId: row.id, organizer: !!org };
+  return { ok: true, playerId: row.id, organizer: !!org, player: row };
 }
 
 export interface ProfileUpdate { name: string; side: "right" | "left" | "both"; rating: number; phone: string; email?: string }

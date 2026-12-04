@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { changePassword, isAdmin, logIn, resetPassword, signUp, updateProfile,
   type ProfileError, type ProfileUpdate, type SignUpError, type SignUpInput } from "@/lib/auth/accounts";
 import { currentPlayer, endSession, startSession } from "@/lib/auth/current";
@@ -34,13 +35,14 @@ export async function logInAction(identifier: string, password: string): Promise
   if (!r.ok) { await slow(); return r; }
   await startSession(r.playerId);
   revalidatePath("/", "layout");
-  const [p] = await db.select().from(s.players).where(eq(s.players.id, r.playerId));
-  return { ok: true, me: draft(p!), organizer: r.organizer };
+  return { ok: true, me: draft(r.player), organizer: r.organizer };
 }
 
+/** Leaves straight for the home page, so the page you were on (the console, your profile) isn't rendered again first. */
 export async function logout() {
   await endSession();
   revalidatePath("/", "layout");
+  redirect("/");
 }
 
 export async function updateProfileAction(input: ProfileUpdate): Promise<{ ok: true } | { ok: false; error: ProfileError | "login" }> {

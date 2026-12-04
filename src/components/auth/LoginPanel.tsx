@@ -10,7 +10,7 @@ import { Field, Primary } from "./LoginFlow";
 /** Sign up or log in, then go to `next`; organizers land on their dashboard unless a page asked for them. */
 export function PlayerAuthPanel({ next, start }: { next: string | null; start: "signup" | "login" }) {
   const router = useRouter();
-  return <AuthFlow start={start} onDone={(_, organizer) => { router.push(next ?? (organizer ? "/org" : "/me")); router.refresh(); }} />;
+  return <AuthFlow start={start} onDone={(_, organizer) => router.replace(next ?? (organizer ? "/org" : "/me"))} />;
 }
 
 export function ChangePasswordForm() {

@@ -30,7 +30,6 @@ export async function SiteFooter() {
       </Container>
       <Container className="flex flex-wrap justify-between gap-2 border-t border-white/[.06] py-5 text-xs text-white/45">
         <span>© <bdi dir="ltr">2026</bdi> {t.app.name}. {t.site.rights}</span>
-        <a href="https://unsplash.com/s/photos/padel" target="_blank" rel="noopener">{t.site.photos}</a>
       </Container>
     </footer>
   );
