@@ -6,7 +6,9 @@ import { ShareActions } from "@/components/ShareActions";
 import { filled } from "@/components/spots";
 import { StatusPill } from "@/components/StatusPill";
 import { CapacityBar, Icon } from "@/components/ui";
+import { fill } from "@/i18n";
 import { getT } from "@/i18n/server";
+import { matchProgress } from "@/lib/data/console";
 import { consoleContext } from "@/lib/console/context";
 import { pendingCounts } from "@/lib/data/tournaments";
 import { STAGES, stageOf, type Stage } from "@/lib/data/dashboard";
@@ -24,7 +26,7 @@ type Props = { searchParams: Promise<{ tab?: string; kind?: string; q?: string; 
 export default async function EventsPage({ searchParams }: Props) {
   const t = await getT();
   const sp = await searchParams;
-  const { org, tours: scoped, admin, examples, hasExamples } = await consoleContext("/org/events", sp.ex);
+  const { org, db, tours: scoped, admin, examples, hasExamples } = await consoleContext("/org/events", sp.ex);
   const all = admin && sp.all === "1";
   const tours = admin && !all ? scoped.filter(x => x.organizerId === org.player.id) : scoped;
   const now = new Date();
@@ -38,7 +40,7 @@ export default async function EventsPage({ searchParams }: Props) {
     .filter(x => kind === "all" || kindOf(x) === kind)
     .filter(x => !q || `${x.name} ${x.category ?? ""} ${x.venue} ${x.organizerName}`.toLowerCase().includes(q))
     .sort((a, b) => (tab === "past" ? +b.startsAt - +a.startsAt : +a.startsAt - +b.startsAt));
-  const pend = await pendingCounts(list.map(x => x.id));
+  const [pend, prog] = await Promise.all([pendingCounts(list.map(x => x.id)), matchProgress(db, list.map(x => x.id))]);
   const qs = (over: Record<string, string>) => {
     const p = new URLSearchParams({ ...(tab !== "all" && { tab }), ...(kind !== "all" && { kind }), ...(q && { q }), ...(sp.ex && { ex: sp.ex }), ...(all && { all: "1" }), ...over });
     for (const [k, v] of [...p]) if (v === "all" || v === "") p.delete(k);
@@ -89,13 +91,14 @@ export default async function EventsPage({ searchParams }: Props) {
       <Panel pad={false}>
         {list.length === 0 ? <div className="p-5"><Empty text={t.con.noEvents} action={<Link href="/org/new" className="btn btn-neon btn-sm">{t.dash.newEvent}</Link>} /></div> : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[880px] text-sm">
+            <table className="w-full min-w-[1000px] text-sm">
               <thead className="text-xs text-muted">
                 <tr className="border-b border-ink/[.06]">
                   <th className="px-5 py-3 text-start font-semibold">{t.con.col.event}</th>
                   <th className="px-3 py-3 text-start font-semibold">{t.con.col.when}</th>
                   <th className="px-3 py-3 text-start font-semibold">{t.con.col.type}</th>
                   <th className="px-3 py-3 text-start font-semibold">{t.con.col.fill}</th>
+                  <th className="px-3 py-3 text-start font-semibold">{t.con.col.matches}</th>
                   <th className="px-3 py-3 text-start font-semibold">{t.con.col.requests}</th>
                   <th className="px-3 py-3 text-start font-semibold">{t.con.col.status}</th>
                   <th className="px-5 py-3 text-end font-semibold">{t.con.col.actions}</th>
@@ -122,6 +125,13 @@ export default async function EventsPage({ searchParams }: Props) {
                         </span>
                       </td>
                       <td className="w-36 px-3 py-3"><CapacityBar value={f.n} max={f.c} /><span className="num mt-1 block text-xs text-muted" dir="ltr">{f.n}/{f.c}</span></td>
+                      <td className="w-36 px-3 py-3">
+                        {(() => {
+                          const p = prog.get(x.id);
+                          if (!p?.total) return <span className="text-xs text-muted">{t.con.act.noMatches}</span>;
+                          return <><CapacityBar value={p.played} max={p.total} /><span className="num mt-1 flex justify-between text-xs text-muted" dir="ltr"><span>{fill(t.con.act.progress, { played: p.played, total: p.total })}</span><span>{Math.round((p.played / p.total) * 100)}%</span></span></>;
+                        })()}
+                      </td>
                       <td className="px-3 py-3">{n > 0 ? <Link href={`/org/t/${x.id}`} className="num rounded-md bg-neon px-2 py-0.5 text-xs font-bold" dir="ltr">{n}</Link> : <span className="text-muted">—</span>}</td>
                       <td className="px-3 py-3"><StatusPill status={x.status} full={f.n >= f.c} /></td>
                       <td className="px-5 py-3">

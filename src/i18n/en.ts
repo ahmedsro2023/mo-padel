@@ -327,6 +327,12 @@ export const en: Dict = {
     emptyTab: { upcoming: "No upcoming events. Create one to get a link.", live: "Nothing is happening right now.", drafts: "No drafts.", past: "Finished events show up here with their reports." },
   },
   con: {
+    act: {
+      title: "Operations", events: "Events organised", completed: "{n} completed", played: "Matches played", scheduled: "{n} scheduled in total",
+      players: "Players who played", playersNote: "In results so far", perPlayer: "Avg matches / player", acrossAll: "Across all events",
+      top: "Most active players", formats: "Formats in play", matchesN: "{n} matches", winsN: "{n}W", none: "No results yet",
+      progress: "{played}/{total} matches", noMatches: "No matches yet",
+    },
     waitingMatches: "Matches waiting for you", waitingShort: "Waiting", confirmMatch: "Confirm", declineMatch: "Decline",
     matchConfirmed: "Confirmed", matchDeclined: "Declined", tellPlayer: "Tell them on WhatsApp",
     matchConfirmedMsg: "Hi {name}, your match at {venue} on {when} is confirmed and open for players to join 🎾\n{link}",
@@ -358,7 +364,7 @@ export const en: Dict = {
     signupsChart: "Sign-ups per week", last12: "Last 12 weeks", mix: "Events by type", levels: "Players by level",
     noPlayers: "No players yet. They show up here after they sign up.", noPom: "Chosen from last month's results once there are some.",
     upcoming: "Coming up", seeAll: "See all", latest: "Latest sign-ups", noSignups: "No sign-ups yet. Share an event link to get the first ones.",
-    col: { event: "Event", when: "When", fill: "Filled", status: "Status", type: "Type", requests: "Requests", actions: "Actions", player: "Player", level: "Level", side: "Side", events: "Events", last: "Last came" },
+    col: { matches: "Matches", event: "Event", when: "When", fill: "Filled", status: "Status", type: "Type", requests: "Requests", actions: "Actions", player: "Player", level: "Level", side: "Side", events: "Events", last: "Last came" },
     entry: { pending: "Waiting", approved: "Approved", rejected: "Declined", withdrawn: "Withdrew" },
     eventsSub: "Every event you run. Filter, search and open any of them.", stage: "Stage", type: "Type", all: "All", allTypes: "All types",
     leagueShort: "League", searchEvents: "Search by name, category or place", noEvents: "No events match. Try another filter or create one.", example: "Example",

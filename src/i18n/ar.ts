@@ -326,6 +326,12 @@ export const ar = {
     emptyTab: { upcoming: "مفيش فعاليات جاية. اعمل واحدة وخد الرابط.", live: "مفيش حاجة شغالة دلوقتي.", drafts: "مفيش مسودات.", past: "الفعاليات اللي خلصت بتظهر هنا مع تقاريرها." },
   },
   con: {
+    act: {
+      title: "التشغيل", events: "فعاليات اتعملت", completed: "{n} خلصت", played: "ماتشات اتلعبت", scheduled: "{n} متخطط إجمالي",
+      players: "لاعيبة لعبوا", playersNote: "من النتايج لحد دلوقتي", perPlayer: "متوسط الماتشات للاعب", acrossAll: "في كل الفعاليات",
+      top: "أنشط اللاعيبة", formats: "الأشكال المستخدمة", matchesN: "{n} ماتش", winsN: "{n} فوز", none: "لسه مفيش نتايج",
+      progress: "{played}/{total} ماتش", noMatches: "لسه مفيش ماتشات",
+    },
     waitingMatches: "ماتشات مستنية موافقتك", waitingShort: "مستني", confirmMatch: "أكد", declineMatch: "ارفض",
     matchConfirmed: "اتأكد", matchDeclined: "اترفض", tellPlayer: "بلّغه على واتساب",
     matchConfirmedMsg: "أهلاً {name}، ماتشك في {venue} يوم {when} اتأكد وبقى مفتوح للاعبين 🎾\n{link}",
@@ -357,7 +363,7 @@ export const ar = {
     signupsChart: "التسجيلات كل أسبوع", last12: "آخر 12 أسبوع", mix: "الفعاليات حسب النوع", levels: "اللاعيبة حسب المستوى",
     noPlayers: "لسه مفيش لاعيبة. هيظهروا هنا بعد ما يسجلوا.", noPom: "بيتحدد من نتايج الشهر اللي فات لما يبقى فيه نتايج.",
     upcoming: "الجاي", seeAll: "شوف الكل", latest: "آخر التسجيلات", noSignups: "لسه مفيش تسجيلات. شارك رابط فعالية عشان أول الناس يسجلوا.",
-    col: { event: "الفعالية", when: "إمتى", fill: "الامتلاء", status: "الحالة", type: "النوع", requests: "الطلبات", actions: "إجراءات", player: "اللاعب", level: "المستوى", side: "الجنب", events: "فعاليات", last: "آخر مرة" },
+    col: { matches: "الماتشات", event: "الفعالية", when: "إمتى", fill: "الامتلاء", status: "الحالة", type: "النوع", requests: "الطلبات", actions: "إجراءات", player: "اللاعب", level: "المستوى", side: "الجنب", events: "فعاليات", last: "آخر مرة" },
     entry: { pending: "مستني", approved: "مقبول", rejected: "مرفوض", withdrawn: "انسحب" },
     eventsSub: "كل فعالياتك. فلتر وابحث وافتح أي واحدة.", stage: "المرحلة", type: "النوع", all: "الكل", allTypes: "كل الأنواع",
     leagueShort: "دوري", searchEvents: "دوّر بالاسم أو الفئة أو المكان", noEvents: "مفيش فعاليات بالفلتر ده. جرّب فلتر تاني أو اعمل واحدة.", example: "مثال",

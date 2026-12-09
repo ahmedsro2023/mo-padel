@@ -8,7 +8,7 @@ import { CapacityBar, Icon, Ltr, type IconName } from "@/components/ui";
 import { fill, type Dict } from "@/i18n";
 import { getT } from "@/i18n/server";
 import { consoleContext } from "@/lib/console/context";
-import { overview } from "@/lib/data/console";
+import { activity, overview } from "@/lib/data/console";
 import { whenText } from "@/components/console/when";
 import { dashboardData, stageOf, type Attention } from "@/lib/data/dashboard";
 import { intlLocale, TZ } from "@/lib/region";
@@ -35,7 +35,9 @@ export default async function ConsoleOverview({ searchParams }: { searchParams: 
   const { ex } = await searchParams;
   const { org, db, admin, tours, examples, hasExamples } = await consoleContext("/org", ex);
   const now = new Date();
-  const [o, d] = await Promise.all([overview(db, tours, now), dashboardData(db, tours, now)]);
+  const [o, d, a] = await Promise.all([overview(db, tours, now), dashboardData(db, tours, now), activity(db, tours, now)]);
+  const fmtName = (k: string) => (t.live.formats as Record<string, string>)[k] ?? (t.format as Record<string, string>)[k] ?? k;
+  const maxFmt = Math.max(1, ...a.formats.map(f => f.n));
   const k = o.kpi;
   const delta = k.signups - k.signupsLast;
   const n = d.next;
@@ -80,6 +82,45 @@ export default async function ConsoleOverview({ searchParams }: { searchParams: 
           </div>
         </section>
       )}
+
+      <section aria-label={t.con.act.title} className="flex flex-col gap-5">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <Kpi label={t.con.act.events} value={a.events} icon="calendar" href="/org/events" note={fill(t.con.act.completed, { n: a.completed })} />
+          <Kpi label={t.con.act.players} value={a.players} icon="users" href="/org/players" note={t.con.act.playersNote} />
+          <Kpi label={t.con.act.played} value={a.played} icon="ball" note={fill(t.con.act.scheduled, { n: a.scheduled })} />
+          <Kpi label={t.con.act.perPlayer} value={a.perPlayer} icon="pulse" note={t.con.act.acrossAll} />
+        </div>
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Panel title={t.con.act.top} pad={false}>
+            {a.top.length === 0 ? <div className="p-5"><Empty text={t.con.act.none} /></div> : (
+              <ol>
+                {a.top.map((p, i) => (
+                  <li key={p.key} className="flex items-center gap-3 border-b border-ink/[.06] px-5 py-3 last:border-0">
+                    <span className="num w-5 text-center text-sm text-muted" dir="ltr">{i + 1}</span>
+                    <span className="min-w-0 flex-1">
+                      {p.id ? <Link href={`/p/${p.id}`} className="block truncate font-semibold">{p.name}</Link> : <b className="block truncate font-semibold">{p.name}</b>}
+                      <span className="text-xs text-muted"><Ltr>{p.rating.toFixed(1)}</Ltr> · {fill(t.con.act.matchesN, { n: p.played })}</span>
+                    </span>
+                    <span className="num rounded-md bg-neon px-2 py-0.5 text-xs font-bold text-ink">{fill(t.con.act.winsN, { n: p.wins })}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Panel>
+          <Panel title={t.con.act.formats}>
+            {a.formats.length === 0 ? <Empty text={t.con.noEvents} /> : (
+              <ul className="flex flex-col gap-3.5">
+                {a.formats.map(f => (
+                  <li key={f.key}>
+                    <div className="flex items-center justify-between text-sm"><span className="font-semibold">{fmtName(f.key)}</span><b className="num" dir="ltr">{f.n}</b></div>
+                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-ink/[.06]"><div className="h-full rounded-full bg-neon" style={{ width: `${(f.n / maxFmt) * 100}%` }} /></div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </div>
+      </section>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Panel title={t.con.signupsChart} action={<span className="text-xs text-muted">{t.con.last12}</span>}>
