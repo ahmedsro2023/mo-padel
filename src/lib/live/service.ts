@@ -20,11 +20,14 @@ export async function loadLive(db: DB, tournamentId: string) {
     a: [r.a1, r.a2] as [string, string], b: [r.b1, r.b2] as [string, string], scoreA: r.scoreA, scoreB: r.scoreB,
   }));
   const all: LivePlayer[] = players.map(p => ({ id: p.id, name: p.name, rating: p.rating }));
-  const round = matches[0]?.round ?? 0;
+  // a planned night has every round saved up front: the current one is the first with a score missing
+  const planned = matches[0]?.round ?? 0;
+  const open = matches.filter(m => m.scoreA == null || m.scoreB == null).map(m => m.round);
+  const round = open.length ? Math.min(...open) : planned;
   const current = matches.filter(m => m.round === round);
   const inRound = new Set(current.flatMap(m => [...m.a, ...m.b]));
   return {
-    config, players, matches, round, current,
+    config, players, matches, round, planned, current,
     resting: round ? players.filter(p => p.checkedIn && p.active && !inRound.has(p.id)) : [],
     standings: liveStandings(all, matches, config.format).filter(r => r.played > 0),
     configured: !!t.cfg,

@@ -61,4 +61,4 @@ export function StandingsTable({ t, rows, byPoints }: { t: Dict; rows: Standing[
   );
 }
 
-export const byPoints = (format: string) => format === "americano" || format === "mexicano" || format === "open";
+export const byPoints = (format: string) => format === "americano" || format === "mexicano" || format === "open" || format === "fixed";

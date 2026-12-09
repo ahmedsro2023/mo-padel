@@ -42,7 +42,7 @@ export default async function LiveDayPage({ params }: { params: Promise<{ id: st
         <LiveControl v={{
           tournamentId: x.id, config: live.config, configured: live.configured,
           players: live.players.map(p => ({ id: p.id, name: p.name, rating: p.rating, checkedIn: p.checkedIn, active: p.active })),
-          round: live.round, current: live.current, resting: live.resting.map(p => p.id), standings: live.standings,
+          round: live.round, planned: live.planned, schedule: live.matches.map(m => ({ id: m.id, round: m.round, court: m.court, a: m.a, b: m.b, scoreA: m.scoreA, scoreB: m.scoreB })), current: live.current, resting: live.resting.map(p => p.id), standings: live.standings,
         }} />
       </Container>
     </main>

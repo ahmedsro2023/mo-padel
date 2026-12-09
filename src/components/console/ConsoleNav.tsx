@@ -26,6 +26,7 @@ export function ConsoleNav({ name, club, pending, waitingMatches = 0 }: { name: 
   const groups: { label: string; items: Item[] }[] = [
     { label: t.con.group.run, items: [
       { href: "/org", label: t.con.nav.overview, icon: "grid" },
+      { href: "/org/generate", label: t.con.nav.generate, icon: "spark" },
       { href: "/org/events", label: t.con.nav.events, icon: "calendar" },
       { href: "/org/requests", label: t.con.nav.requests, icon: "inbox", badge: pending },
       { href: "/org/matches", label: t.con.nav.openMatches, icon: "ball", badge: waitingMatches },

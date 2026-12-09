@@ -8,7 +8,9 @@ import {
 import { Field } from "@/components/auth/LoginFlow";
 import { fill } from "@/i18n";
 import { useT } from "@/i18n/client";
-import { MO_PRESET, type LiveConfig, type ScoreMode, type SocialFormat, type Standing } from "@/lib/engine/social";
+import { roundStart } from "@/lib/engine/night";
+import { intlLocale } from "@/lib/region";
+import { MO_PRESET, PAIR_FORMATS, type LiveConfig, type ScoreMode, type SocialFormat, type Standing } from "@/lib/engine/social";
 import { byPoints, CourtCard, StandingsTable } from "./Board";
 
 export interface LiveView {
@@ -17,6 +19,9 @@ export interface LiveView {
   configured: boolean;
   players: { id: string; name: string; rating: number; checkedIn: boolean; active: boolean }[];
   round: number;
+  /** last round saved (a planned night saves them all up front) */
+  planned: number;
+  schedule: { id: string; round: number; court: number; a: [string, string]; b: [string, string]; scoreA: number | null; scoreB: number | null }[];
   current: { id: string; version: number; court: number; a: [string, string]; b: [string, string]; scoreA: number | null; scoreB: number | null }[];
   resting: string[];
   standings: Standing[];
@@ -48,13 +53,15 @@ export function LiveControl({ v }: { v: LiveView }) {
       <div className="flex min-w-0 flex-col gap-6">
         <section>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-xl font-bold">{v.round ? fill(t.live.round, { n: v.round }) : t.live.title}</h2>
+            <h2 className="text-xl font-bold">{v.round ? (v.planned > 1 ? fill(t.live.ofPlanned, { n: v.round, total: v.planned }) : fill(t.live.round, { n: v.round })) : t.live.title}</h2>
             <div className="flex flex-wrap gap-2">
-              {v.round > 0 && !v.current.some(m => m.scoreA != null) && (
+              {v.round > 0 && v.round === v.planned && !v.current.some(m => m.scoreA != null) && (
                 <button type="button" disabled={pending} onClick={() => run(() => undoRoundAction(id))} className="btn btn-ghost btn-sm disabled:opacity-50">{t.live.undo}</button>
               )}
-              <button type="button" disabled={pending || unfinished} onClick={() => run(() => startRoundAction(id))}
-                className="btn btn-neon btn-sm disabled:opacity-50">{fill(t.live.start, { n: v.round + 1 })}</button>
+              {v.round === v.planned && (
+                <button type="button" disabled={pending || unfinished} onClick={() => run(() => startRoundAction(id))}
+                  className="btn btn-neon btn-sm disabled:opacity-50">{fill(t.live.start, { n: v.round + 1 })}</button>
+              )}
             </div>
           </div>
           {err && <p role="alert" className="mb-3 rounded-2xl bg-[#fde7ea] px-4 py-3 text-sm font-semibold text-[#c42a43]">{err}</p>}
@@ -73,6 +80,31 @@ export function LiveControl({ v }: { v: LiveView }) {
             <p className="mt-3 rounded-2xl bg-ink/5 px-4 py-3 text-sm"><b>{t.live.resting}:</b> {v.resting.map(x => name.get(x)).join(" · ")}</p>
           )}
         </section>
+
+        {v.planned > 1 && (
+          <details className="glass rounded-[24px] p-5" open={false}>
+            <summary className="cursor-pointer font-bold">{t.live.schedule}</summary>
+            <ol className="mt-3 flex flex-col gap-3">
+              {Array.from({ length: v.planned }, (_, i) => i + 1).map(r => (
+                <li key={r} className={r === v.round ? "rounded-2xl bg-neon/15 p-3" : "p-3"}>
+                  <p className="mb-1 text-sm font-bold">
+                    {fill(t.live.round, { n: r })}
+                    {v.config.plan && <span className="ms-2 font-semibold text-muted" dir="ltr">{new Intl.DateTimeFormat(intlLocale(t.locale), { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Dubai" }).format(roundStart(v.config.plan, r))}</span>}
+                  </p>
+                  <ul className="grid gap-1 text-sm sm:grid-cols-2">
+                    {v.schedule.filter(m => m.round === r).map(m => (
+                      <li key={m.id} className="flex gap-2">
+                        <span className="text-muted">{v.config.courts[m.court] ?? m.court + 1}</span>
+                        <span className="min-w-0 flex-1 truncate">{names(m.a).join(" / ")} <span className="text-muted">vs</span> {names(m.b).join(" / ")}</span>
+                        {m.scoreA != null && <b dir="ltr">{m.scoreA}–{m.scoreB}</b>}
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
 
         <section>
           <h2 className="mb-3 text-xl font-bold">{t.live.standings}</h2>
@@ -180,7 +212,7 @@ function Setup({ id, cfg, open }: { id: string; cfg: LiveConfig; open: boolean }
           </button>
           <p className="mt-4 text-sm font-semibold">{t.live.format}</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            {FORMATS.map(k => <button key={k} type="button" aria-pressed={f.format === k} onClick={() => set("format", k)} className={chip(f.format === k)}>{t.live.formats[k]}</button>)}
+            {[...FORMATS, ...(PAIR_FORMATS.includes(cfg.format) ? [cfg.format] : [])].map(k => <button key={k} type="button" aria-pressed={f.format === k} onClick={() => set("format", k)} className={chip(f.format === k)}>{t.live.formats[k]}</button>)}
           </div>
           <p className="mt-2 text-[13px] text-muted">{t.live.formatSub[f.format]}</p>
           <p className="mt-4 text-sm font-semibold">{t.live.scoring}</p>

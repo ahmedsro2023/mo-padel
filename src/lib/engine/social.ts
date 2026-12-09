@@ -8,9 +8,16 @@
  * - ladder: courts ranked; winners move up a court, losers down; partners split every round
  * - king: like the ladder, but a winning pair stays together
  * - open: balanced matches by level, no standings needed
+ * - fixed: fixed partner americano — pairs stay together, opponents rotate; ranked by points
+ * - league: fixed partner league — pairs play every other pair once if time allows; ranked by wins
  */
 
-export type SocialFormat = "americano" | "mexicano" | "ladder" | "king" | "open";
+export type SocialFormat = "americano" | "mexicano" | "ladder" | "king" | "open" | "fixed" | "league";
+/** mixed: spread levels across the courts. similar: players of a similar level meet. */
+export type Balance = "mixed" | "similar";
+/** The night planned up front: first match time and the length of one round. */
+export interface NightPlan { start: string; matchMin: number; gapMin: number; rounds: number }
+export const PAIR_FORMATS: readonly SocialFormat[] = ["fixed", "league"];
 /** points: fixed total (e.g. 24 → 14–10). race: first to N games. timed: games until time runs out, at most N. */
 export type ScoreMode = "points" | "race" | "timed";
 
@@ -22,6 +29,10 @@ export interface LiveConfig {
   courts: string[];
   /** most matches in a row before a rest (0 = no limit) */
   maxStreak: number;
+  balance?: Balance;
+  /** fixed and league: the pairs, as live player ids */
+  pairs?: [string, string][];
+  plan?: NightPlan | null;
 }
 
 export const DEFAULT_LIVE: LiveConfig = { format: "americano", scoring: "points", target: 24, courts: ["1", "2"], maxStreak: 0 };
@@ -73,7 +84,7 @@ export function liveStandings(players: readonly LivePlayer[], matches: readonly 
     }
   }
   const list = [...rows.values()].map(r => ({ ...r, diff: r.pointsFor - r.pointsAgainst }));
-  const byPoints = format === "americano" || format === "mexicano" || format === "open";
+  const byPoints = format === "americano" || format === "mexicano" || format === "open" || format === "fixed";
   list.sort((x, y) => byPoints
     ? y.pointsFor - x.pointsFor || y.diff - x.diff || y.wins - x.wins || x.name.localeCompare(y.name)
     : y.wins - x.wins || y.diff - x.diff || y.pointsFor - x.pointsFor || x.name.localeCompare(y.name));
@@ -191,9 +202,9 @@ function ladderOrder(playing: LivePlayer[], matches: readonly LiveMatch[], court
 }
 
 /** The next round's matches for the players taking part. */
-export function nextRound(format: SocialFormat, playing: LivePlayer[], matches: readonly LiveMatch[], courts: number, rnd = Math.random): NewMatch[] {
+export function nextRound(format: SocialFormat, playing: LivePlayer[], matches: readonly LiveMatch[], courts: number, rnd = Math.random, balance: Balance = "mixed"): NewMatch[] {
   if (playing.length < 4) return [];
-  if (format === "americano") return searchRound(playing, matches, 0, rnd);
+  if (format === "americano") return searchRound(playing, matches, balance === "similar" ? 2 : 0, rnd);
   if (format === "open") return searchRound(playing, matches, 2, rnd);
   const { partners } = history(matches);
   let order: LivePlayer[];
@@ -230,13 +241,51 @@ export function nextRound(format: SocialFormat, playing: LivePlayer[], matches: 
 /** How a round will look before it is saved: matches plus who rests. */
 export function planRound(cfg: LiveConfig, players: readonly LivePlayer[], matches: readonly LiveMatch[], rnd = Math.random) {
   const round = Math.max(0, ...matches.map(m => m.round)) + 1;
+  if (PAIR_FORMATS.includes(cfg.format)) return planPairs(cfg, players, matches, round, rnd);
   const { playing, resting } = pickPlaying(players, matches, cfg.courts.length, cfg.maxStreak, round, rnd);
-  return { round, matches: nextRound(cfg.format, playing, matches, cfg.courts.length, rnd), resting: resting.map(p => p.id) };
+  return { round, matches: nextRound(cfg.format, playing, matches, cfg.courts.length, rnd, cfg.balance), resting: resting.map(p => p.id) };
+}
+
+/**
+ * Fixed partners: the pairs who played least go on court, then pairs meet the pairs they have met
+ * least (closest levels first when the night is "similar"). Courts are filled strongest first.
+ */
+function planPairs(cfg: LiveConfig, players: readonly LivePlayer[], matches: readonly LiveMatch[], round: number, rnd: () => number) {
+  const by = new Map(players.map(p => [p.id, p]));
+  const teams = (cfg.pairs ?? []).filter(([x, y]) => by.has(x) && by.has(y)).map(p => [...p] as [string, string]);
+  const tk = (p: readonly string[]) => key(p[0]!, p[1]!);
+  const played = new Map<string, number>(), last = new Map<string, number>(), met: Counts = new Map();
+  for (const m of matches) {
+    for (const side of [m.a, m.b]) { played.set(tk(side), (played.get(tk(side)) ?? 0) + 1); last.set(tk(side), Math.max(last.get(tk(side)) ?? 0, m.round)); }
+    met.set(key(tk(m.a), tk(m.b)), (met.get(key(tk(m.a), tk(m.b))) ?? 0) + 1);
+  }
+  const tie = new Map(teams.map(p => [tk(p), rnd()]));
+  const order = [...teams].sort((x, y) => (played.get(tk(x)) ?? 0) - (played.get(tk(y)) ?? 0)
+    || (last.get(tk(x)) ?? 0) - (last.get(tk(y)) ?? 0) || tie.get(tk(x))! - tie.get(tk(y))!);
+  const n = Math.min(cfg.courts.length * 2, Math.floor(teams.length / 2) * 2);
+  const on = order.slice(0, n);
+  const level = (p: [string, string]) => by.get(p[0])!.rating + by.get(p[1])!.rating;
+  const w = cfg.balance === "similar" ? 2 : 0.5;
+  let best: [[string, string], [string, string]][] = [], bestCost = Infinity;
+  for (let i = 0; i < 300 && on.length; i++) {
+    const pool = i === 0 ? [...on].sort((x, y) => level(y) - level(x)) : shuffle(on, rnd);
+    const ms: [[string, string], [string, string]][] = [];
+    for (let g = 0; g + 2 <= pool.length; g += 2) ms.push([pool[g]!, pool[g + 1]!]);
+    const c = ms.reduce((s, [a, b]) => s + (met.get(key(tk(a), tk(b))) ?? 0) * 20 + Math.abs(level(a) - level(b)) * w, 0);
+    if (c < bestCost) { bestCost = c; best = ms; }
+  }
+  best.sort((x, y) => level(y[0]) + level(y[1]) - level(x[0]) - level(x[1]));
+  const playing = new Set(best.flat(2));
+  return {
+    round,
+    matches: best.map(([a, b], court): NewMatch => ({ court, a, b })),
+    resting: players.filter(p => !playing.has(p.id)).map(p => p.id),
+  };
 }
 
 export function parseConfig(raw: unknown): LiveConfig {
   const r = (raw ?? {}) as Partial<LiveConfig>;
-  const formats: SocialFormat[] = ["americano", "mexicano", "ladder", "king", "open"];
+  const formats: SocialFormat[] = ["americano", "mexicano", "ladder", "king", "open", "fixed", "league"];
   const modes: ScoreMode[] = ["points", "race", "timed"];
   const courts = Array.isArray(r.courts) ? r.courts.map(c => String(c).trim().slice(0, 20)).filter(Boolean).slice(0, 16) : [];
   return {
@@ -245,5 +294,18 @@ export function parseConfig(raw: unknown): LiveConfig {
     target: Number.isInteger(r.target) && r.target! >= 1 && r.target! <= 99 ? r.target! : DEFAULT_LIVE.target,
     courts: courts.length ? courts : DEFAULT_LIVE.courts,
     maxStreak: Number.isInteger(r.maxStreak) && r.maxStreak! >= 0 && r.maxStreak! <= 9 ? r.maxStreak! : 0,
+    balance: r.balance === "similar" ? "similar" : "mixed",
+    pairs: Array.isArray(r.pairs)
+      ? r.pairs.filter((p): p is [string, string] => Array.isArray(p) && p.length === 2 && p.every(x => typeof x === "string")).slice(0, 64)
+      : [],
+    plan: parsePlan(r.plan),
   };
+}
+
+function parsePlan(raw: unknown): NightPlan | null {
+  const p = raw as Partial<NightPlan> | null | undefined;
+  if (!p || typeof p.start !== "string" || Number.isNaN(Date.parse(p.start))) return null;
+  const int = (v: unknown, lo: number, hi: number) => (Number.isInteger(v) && (v as number) >= lo && (v as number) <= hi ? (v as number) : null);
+  const matchMin = int(p.matchMin, 5, 180), gapMin = int(p.gapMin, 0, 60), rounds = int(p.rounds, 1, 30);
+  return matchMin && gapMin != null && rounds ? { start: p.start, matchMin, gapMin, rounds } : null;
 }
